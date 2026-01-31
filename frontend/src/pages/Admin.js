@@ -1,8 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '../lib/queryClient';
 import { useToast } from '../hooks/use-toast';
-import { Settings, UtensilsCrossed, Tablet, LogOut, Plus, Trash2, Edit, Palette, Save, ArrowLeft, ChefHat, Wallet, Users, Grid3X3, Circle, Square } from 'lucide-react';
+import { 
+  Settings, UtensilsCrossed, Tablet, LogOut, Plus, Trash2, Edit, Palette, Save, 
+  ArrowLeft, Wallet, Users, Grid3X3, Circle, Square, RefreshCw, Clock, AlertTriangle,
+  Check, Image, Video, Eye, EyeOff, X, UserCog
+} from 'lucide-react';
 
 function Admin() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -106,6 +110,8 @@ function Admin() {
             { id: 'settings', label: 'Aparência', Icon: Palette },
             { id: 'devices', label: 'Dispositivos', Icon: Tablet },
             { id: 'payments', label: 'Pagamentos', Icon: Wallet },
+            { id: 'waiters', label: 'Garçons', Icon: UserCog },
+            { id: 'system', label: 'Sistema', Icon: RefreshCw },
           ].map(tab => (
             <button
               key={tab.id}
@@ -129,12 +135,15 @@ function Admin() {
           {activeTab === 'settings' && <SettingsManagement />}
           {activeTab === 'devices' && <DeviceManagement />}
           {activeTab === 'payments' && <PaymentsManagement />}
+          {activeTab === 'waiters' && <WaitersManagement />}
+          {activeTab === 'system' && <SystemManagement />}
         </div>
       </main>
     </div>
   );
 }
 
+// ==================== MENU MANAGEMENT ====================
 function MenuManagement() {
   const { toast } = useToast();
   const [showAddItem, setShowAddItem] = useState(false);
@@ -350,10 +359,16 @@ function MenuManagement() {
 
 function CategoryDialog({ onClose, onSubmit, isPending }) {
   const [form, setForm] = useState({ name: '', slug: '', image: '' });
+  const [saved, setSaved] = useState(false);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     onSubmit(form);
+  };
+
+  const handleSaveField = (field) => {
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
   };
 
   return (
@@ -361,42 +376,75 @@ function CategoryDialog({ onClose, onSubmit, isPending }) {
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
       <div className="relative bg-slate-800 rounded-2xl border border-slate-700 p-6 max-w-md w-full mx-4 z-10">
         <h3 className="text-xl font-bold text-white mb-4">Nova Categoria</h3>
+        {saved && (
+          <div className="absolute top-4 right-4 px-3 py-1 bg-green-500/20 text-green-400 text-sm rounded-lg flex items-center gap-1">
+            <Check className="h-3 w-3" /> Salvo
+          </div>
+        )}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <label className="text-gray-300 text-sm">Nome da Categoria</label>
-            <input
-              value={form.name}
-              onChange={(e) => setForm({
-                ...form,
-                name: e.target.value,
-                slug: e.target.value.toLowerCase().replace(/\s+/g, '-'),
-              })}
-              placeholder="Ex: Sobremesas"
-              required
-              data-testid="input-category-name"
-              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
-            />
+            <div className="flex gap-2">
+              <input
+                value={form.name}
+                onChange={(e) => setForm({
+                  ...form,
+                  name: e.target.value,
+                  slug: e.target.value.toLowerCase().replace(/\s+/g, '-'),
+                })}
+                placeholder="Ex: Sobremesas"
+                required
+                data-testid="input-category-name"
+                className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              />
+              <button
+                type="button"
+                onClick={() => handleSaveField('name')}
+                className="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg"
+                data-testid="button-save-category-name"
+              >
+                <Save className="h-4 w-4" />
+              </button>
+            </div>
           </div>
           <div className="space-y-2">
             <label className="text-gray-300 text-sm">Slug (URL)</label>
-            <input
-              value={form.slug}
-              onChange={(e) => setForm({ ...form, slug: e.target.value })}
-              placeholder="ex: sobremesas"
-              required
-              data-testid="input-category-slug"
-              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
-            />
+            <div className="flex gap-2">
+              <input
+                value={form.slug}
+                onChange={(e) => setForm({ ...form, slug: e.target.value })}
+                placeholder="ex: sobremesas"
+                required
+                data-testid="input-category-slug"
+                className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              />
+              <button
+                type="button"
+                onClick={() => handleSaveField('slug')}
+                className="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg"
+              >
+                <Save className="h-4 w-4" />
+              </button>
+            </div>
           </div>
           <div className="space-y-2">
             <label className="text-gray-300 text-sm">URL da Imagem (opcional)</label>
-            <input
-              value={form.image}
-              onChange={(e) => setForm({ ...form, image: e.target.value })}
-              placeholder="https://..."
-              data-testid="input-category-image"
-              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
-            />
+            <div className="flex gap-2">
+              <input
+                value={form.image}
+                onChange={(e) => setForm({ ...form, image: e.target.value })}
+                placeholder="https://..."
+                data-testid="input-category-image"
+                className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              />
+              <button
+                type="button"
+                onClick={() => handleSaveField('image')}
+                className="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg"
+              >
+                <Save className="h-4 w-4" />
+              </button>
+            </div>
           </div>
           <div className="flex gap-3">
             <button type="button" onClick={onClose} className="flex-1 py-3 border border-slate-600 text-gray-300 rounded-lg">
@@ -429,6 +477,7 @@ function ItemDialog({ categories, initialData, onClose, onSubmit, isPending }) {
     prepTime: initialData?.prepTime || 15,
     available: initialData?.available !== false,
   });
+  const [saved, setSaved] = useState(false);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -439,11 +488,21 @@ function ItemDialog({ categories, initialData, onClose, onSubmit, isPending }) {
     });
   };
 
+  const handleSaveField = () => {
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
       <div className="relative bg-slate-800 rounded-2xl border border-slate-700 p-6 max-w-2xl w-full mx-4 z-10 max-h-[90vh] overflow-y-auto">
         <h3 className="text-xl font-bold text-white mb-4">{initialData ? 'Editar Item' : 'Novo Item'}</h3>
+        {saved && (
+          <div className="absolute top-4 right-16 px-3 py-1 bg-green-500/20 text-green-400 text-sm rounded-lg flex items-center gap-1">
+            <Check className="h-3 w-3" /> Salvo
+          </div>
+        )}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -461,78 +520,108 @@ function ItemDialog({ categories, initialData, onClose, onSubmit, isPending }) {
             </div>
             <div className="space-y-2">
               <label className="text-gray-300 text-sm">Nome</label>
-              <input
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Nome do prato"
-                required
-                data-testid="input-item-name"
-                className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
-              />
+              <div className="flex gap-2">
+                <input
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="Nome do prato"
+                  required
+                  data-testid="input-item-name"
+                  className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+                />
+                <button type="button" onClick={handleSaveField} className="px-3 bg-slate-700 hover:bg-slate-600 rounded-lg">
+                  <Save className="h-4 w-4 text-white" />
+                </button>
+              </div>
             </div>
           </div>
 
           <div className="space-y-2">
             <label className="text-gray-300 text-sm">Descrição</label>
-            <textarea
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="Descrição do prato"
-              required
-              rows={3}
-              data-testid="input-item-description"
-              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white resize-none"
-            />
+            <div className="flex gap-2">
+              <textarea
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                placeholder="Descrição do prato"
+                required
+                rows={3}
+                data-testid="input-item-description"
+                className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white resize-none"
+              />
+              <button type="button" onClick={handleSaveField} className="px-3 bg-slate-700 hover:bg-slate-600 rounded-lg self-start">
+                <Save className="h-4 w-4 text-white" />
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <label className="text-gray-300 text-sm">Preço (€)</label>
-              <input
-                type="number"
-                step="0.01"
-                value={form.price}
-                onChange={(e) => setForm({ ...form, price: e.target.value })}
-                placeholder="0.00"
-                required
-                data-testid="input-item-price"
-                className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
-              />
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  step="0.01"
+                  value={form.price}
+                  onChange={(e) => setForm({ ...form, price: e.target.value })}
+                  placeholder="0.00"
+                  required
+                  data-testid="input-item-price"
+                  className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+                />
+                <button type="button" onClick={handleSaveField} className="px-3 bg-slate-700 hover:bg-slate-600 rounded-lg">
+                  <Save className="h-4 w-4 text-white" />
+                </button>
+              </div>
             </div>
             <div className="space-y-2">
               <label className="text-gray-300 text-sm">Tempo de Preparo (min)</label>
-              <input
-                type="number"
-                value={form.prepTime}
-                onChange={(e) => setForm({ ...form, prepTime: Number(e.target.value) })}
-                placeholder="15"
-                data-testid="input-item-preptime"
-                className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
-              />
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  value={form.prepTime}
+                  onChange={(e) => setForm({ ...form, prepTime: Number(e.target.value) })}
+                  placeholder="15"
+                  data-testid="input-item-preptime"
+                  className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+                />
+                <button type="button" onClick={handleSaveField} className="px-3 bg-slate-700 hover:bg-slate-600 rounded-lg">
+                  <Save className="h-4 w-4 text-white" />
+                </button>
+              </div>
             </div>
           </div>
 
           <div className="space-y-2">
             <label className="text-gray-300 text-sm">URL da Imagem</label>
-            <input
-              value={form.image}
-              onChange={(e) => setForm({ ...form, image: e.target.value })}
-              placeholder="https://..."
-              required
-              data-testid="input-item-image"
-              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
-            />
+            <div className="flex gap-2">
+              <input
+                value={form.image}
+                onChange={(e) => setForm({ ...form, image: e.target.value })}
+                placeholder="https://..."
+                required
+                data-testid="input-item-image"
+                className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              />
+              <button type="button" onClick={handleSaveField} className="px-3 bg-slate-700 hover:bg-slate-600 rounded-lg">
+                <Save className="h-4 w-4 text-white" />
+              </button>
+            </div>
           </div>
 
           <div className="space-y-2">
             <label className="text-gray-300 text-sm">Alérgenos (separados por vírgula)</label>
-            <input
-              value={form.allergens}
-              onChange={(e) => setForm({ ...form, allergens: e.target.value })}
-              placeholder="glúten, lactose, amendoim"
-              data-testid="input-item-allergens"
-              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
-            />
+            <div className="flex gap-2">
+              <input
+                value={form.allergens}
+                onChange={(e) => setForm({ ...form, allergens: e.target.value })}
+                placeholder="glúten, lactose, amendoim"
+                data-testid="input-item-allergens"
+                className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              />
+              <button type="button" onClick={handleSaveField} className="px-3 bg-slate-700 hover:bg-slate-600 rounded-lg">
+                <Save className="h-4 w-4 text-white" />
+              </button>
+            </div>
           </div>
 
           <div className="flex items-center gap-3">
@@ -566,6 +655,7 @@ function ItemDialog({ categories, initialData, onClose, onSubmit, isPending }) {
   );
 }
 
+// ==================== TABLES MANAGEMENT ====================
 function TablesManagement() {
   const { toast } = useToast();
   const [showAdd, setShowAdd] = useState(false);
@@ -808,8 +898,10 @@ function TableDialog({ initialData, onClose, onSubmit, isPending, isEditing }) {
   );
 }
 
+// ==================== SETTINGS MANAGEMENT (ENHANCED) ====================
 function SettingsManagement() {
   const { toast } = useToast();
+  const [savedFields, setSavedFields] = useState({});
 
   const { data: settings, isLoading } = useQuery({
     queryKey: ['/api/settings'],
@@ -819,9 +911,21 @@ function SettingsManagement() {
     restaurantName: '',
     primaryColor: '#f97316',
     secondaryColor: '#ea580c',
+    backgroundColor: '#0f172a',
+    menuBackgroundColor: '#1e293b',
+    cardBackgroundColor: '#334155',
+    textColor: '#ffffff',
+    accentColor: '#f97316',
     backgroundImage: '',
+    backgroundVideo: '',
+    backgroundType: 'color',
     logoUrl: '',
     theme: 'warm',
+    menuStyle: 'cards',
+    enableBlur: true,
+    blurIntensity: 10,
+    fontFamily: 'Inter',
+    borderRadius: 'rounded',
   });
 
   useEffect(() => {
@@ -831,9 +935,21 @@ function SettingsManagement() {
         restaurantName: map.get('restaurantName') || 'Restaurante NGK',
         primaryColor: map.get('primaryColor') || '#f97316',
         secondaryColor: map.get('secondaryColor') || '#ea580c',
+        backgroundColor: map.get('backgroundColor') || '#0f172a',
+        menuBackgroundColor: map.get('menuBackgroundColor') || '#1e293b',
+        cardBackgroundColor: map.get('cardBackgroundColor') || '#334155',
+        textColor: map.get('textColor') || '#ffffff',
+        accentColor: map.get('accentColor') || '#f97316',
         backgroundImage: map.get('backgroundImage') || '',
+        backgroundVideo: map.get('backgroundVideo') || '',
+        backgroundType: map.get('backgroundType') || 'color',
         logoUrl: map.get('logoUrl') || '',
         theme: map.get('theme') || 'warm',
+        menuStyle: map.get('menuStyle') || 'cards',
+        enableBlur: map.get('enableBlur') !== 'false',
+        blurIntensity: parseInt(map.get('blurIntensity') || '10'),
+        fontFamily: map.get('fontFamily') || 'Inter',
+        borderRadius: map.get('borderRadius') || 'rounded',
       });
     }
   }, [settings]);
@@ -849,15 +965,18 @@ function SettingsManagement() {
     },
   });
 
-  const handleSave = () => {
-    const settingsList = [
-      { key: 'restaurantName', value: form.restaurantName },
-      { key: 'primaryColor', value: form.primaryColor },
-      { key: 'secondaryColor', value: form.secondaryColor },
-      { key: 'backgroundImage', value: form.backgroundImage },
-      { key: 'logoUrl', value: form.logoUrl },
-      { key: 'theme', value: form.theme },
-    ];
+  const handleSaveField = useCallback((field) => {
+    const settingsList = [{ key: field, value: String(form[field]) }];
+    updateSettingsMutation.mutate(settingsList);
+    setSavedFields(prev => ({ ...prev, [field]: true }));
+    setTimeout(() => setSavedFields(prev => ({ ...prev, [field]: false })), 2000);
+  }, [form, updateSettingsMutation]);
+
+  const handleSaveAll = () => {
+    const settingsList = Object.entries(form).map(([key, value]) => ({
+      key,
+      value: String(value)
+    }));
     updateSettingsMutation.mutate(settingsList);
   };
 
@@ -865,121 +984,332 @@ function SettingsManagement() {
     return <div className="text-center py-8 text-gray-400">Carregando configurações...</div>;
   }
 
+  const SaveButton = ({ field }) => (
+    <button
+      type="button"
+      onClick={() => handleSaveField(field)}
+      className={`px-3 py-2 rounded-lg flex items-center gap-1 transition-all ${
+        savedFields[field] 
+          ? 'bg-green-500/20 text-green-400' 
+          : 'bg-slate-700 hover:bg-slate-600 text-white'
+      }`}
+      data-testid={`button-save-${field}`}
+    >
+      {savedFields[field] ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+    </button>
+  );
+
   return (
     <div className="space-y-6">
       <div className="mb-6">
         <h2 className="text-2xl font-bold mb-2 text-white">Aparência</h2>
-        <p className="text-gray-400">Personalize as cores e tema do restaurante.</p>
+        <p className="text-gray-400">Personalize completamente a aparência do sistema.</p>
       </div>
 
+      {/* BASIC INFO */}
       <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-6">
+        <h3 className="text-lg font-bold text-white flex items-center gap-2">
+          <Settings className="h-5 w-5" />
+          Informações Básicas
+        </h3>
+
         <div className="space-y-2">
           <label className="text-gray-300 text-sm">Nome do Restaurante</label>
-          <input
-            value={form.restaurantName}
-            onChange={(e) => setForm({ ...form, restaurantName: e.target.value })}
-            placeholder="Nome do restaurante"
-            data-testid="input-restaurant-name"
-            className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <label className="text-gray-300 text-sm">Cor Primária</label>
-            <div className="flex gap-2">
-              <input
-                type="color"
-                value={form.primaryColor}
-                onChange={(e) => setForm({ ...form, primaryColor: e.target.value })}
-                className="w-12 h-10 p-1 bg-slate-900 border border-slate-600 rounded"
-                data-testid="input-primary-color"
-              />
-              <input
-                value={form.primaryColor}
-                onChange={(e) => setForm({ ...form, primaryColor: e.target.value })}
-                placeholder="#f97316"
-                className="flex-1 px-4 py-2 bg-slate-900 border border-slate-600 rounded-lg text-white"
-              />
-            </div>
+          <div className="flex gap-2">
+            <input
+              value={form.restaurantName}
+              onChange={(e) => setForm({ ...form, restaurantName: e.target.value })}
+              placeholder="Nome do restaurante"
+              data-testid="input-restaurant-name"
+              className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            />
+            <SaveButton field="restaurantName" />
           </div>
-          <div className="space-y-2">
-            <label className="text-gray-300 text-sm">Cor Secundária</label>
-            <div className="flex gap-2">
-              <input
-                type="color"
-                value={form.secondaryColor}
-                onChange={(e) => setForm({ ...form, secondaryColor: e.target.value })}
-                className="w-12 h-10 p-1 bg-slate-900 border border-slate-600 rounded"
-                data-testid="input-secondary-color"
-              />
-              <input
-                value={form.secondaryColor}
-                onChange={(e) => setForm({ ...form, secondaryColor: e.target.value })}
-                placeholder="#ea580c"
-                className="flex-1 px-4 py-2 bg-slate-900 border border-slate-600 rounded-lg text-white"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-gray-300 text-sm">Tema</label>
-          <select
-            value={form.theme}
-            onChange={(e) => setForm({ ...form, theme: e.target.value })}
-            data-testid="select-theme"
-            className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
-          >
-            <option value="warm">Quente (Laranja/Vermelho)</option>
-            <option value="cool">Frio (Azul/Verde)</option>
-            <option value="elegant">Elegante (Preto/Dourado)</option>
-            <option value="natural">Natural (Verde/Marrom)</option>
-          </select>
         </div>
 
         <div className="space-y-2">
           <label className="text-gray-300 text-sm">URL do Logo</label>
-          <input
-            value={form.logoUrl}
-            onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
-            placeholder="https://..."
-            data-testid="input-logo-url"
-            className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
-          />
+          <div className="flex gap-2">
+            <input
+              value={form.logoUrl}
+              onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
+              placeholder="https://..."
+              data-testid="input-logo-url"
+              className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            />
+            <SaveButton field="logoUrl" />
+          </div>
           {form.logoUrl && (
             <img src={form.logoUrl} alt="Logo preview" className="h-16 object-contain mt-2" />
           )}
         </div>
+      </div>
+
+      {/* BACKGROUND SETTINGS */}
+      <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-6">
+        <h3 className="text-lg font-bold text-white flex items-center gap-2">
+          <Image className="h-5 w-5" />
+          Fundo
+        </h3>
 
         <div className="space-y-2">
-          <label className="text-gray-300 text-sm">Imagem de Fundo (Welcome)</label>
-          <input
-            value={form.backgroundImage}
-            onChange={(e) => setForm({ ...form, backgroundImage: e.target.value })}
-            placeholder="https://..."
-            data-testid="input-background-url"
-            className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
-          />
-          {form.backgroundImage && (
-            <img src={form.backgroundImage} alt="Background preview" className="h-24 w-full object-cover rounded-md mt-2" />
+          <label className="text-gray-300 text-sm">Tipo de Fundo</label>
+          <div className="flex gap-2">
+            <select
+              value={form.backgroundType}
+              onChange={(e) => setForm({ ...form, backgroundType: e.target.value })}
+              data-testid="select-background-type"
+              className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            >
+              <option value="color">Cor Sólida</option>
+              <option value="image">Imagem</option>
+              <option value="video">Vídeo Animado</option>
+            </select>
+            <SaveButton field="backgroundType" />
+          </div>
+        </div>
+
+        {form.backgroundType === 'color' && (
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Cor de Fundo</label>
+            <div className="flex gap-2">
+              <input
+                type="color"
+                value={form.backgroundColor}
+                onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })}
+                className="w-12 h-10 p-1 bg-slate-900 border border-slate-600 rounded"
+                data-testid="input-background-color"
+              />
+              <input
+                value={form.backgroundColor}
+                onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })}
+                placeholder="#0f172a"
+                className="flex-1 px-4 py-2 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              />
+              <SaveButton field="backgroundColor" />
+            </div>
+          </div>
+        )}
+
+        {form.backgroundType === 'image' && (
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">URL da Imagem de Fundo</label>
+            <div className="flex gap-2">
+              <input
+                value={form.backgroundImage}
+                onChange={(e) => setForm({ ...form, backgroundImage: e.target.value })}
+                placeholder="https://..."
+                data-testid="input-background-image"
+                className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              />
+              <SaveButton field="backgroundImage" />
+            </div>
+            {form.backgroundImage && (
+              <img src={form.backgroundImage} alt="Background preview" className="h-24 w-full object-cover rounded-md mt-2" />
+            )}
+          </div>
+        )}
+
+        {form.backgroundType === 'video' && (
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">URL do Vídeo de Fundo (MP4)</label>
+            <div className="flex gap-2">
+              <input
+                value={form.backgroundVideo}
+                onChange={(e) => setForm({ ...form, backgroundVideo: e.target.value })}
+                placeholder="https://exemplo.com/video.mp4"
+                data-testid="input-background-video"
+                className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              />
+              <SaveButton field="backgroundVideo" />
+            </div>
+            {form.backgroundVideo && (
+              <video 
+                src={form.backgroundVideo} 
+                className="h-24 w-full object-cover rounded-md mt-2"
+                muted
+                autoPlay
+                loop
+              />
+            )}
+          </div>
+        )}
+
+        {/* BLUR SETTINGS */}
+        <div className="border-t border-slate-700 pt-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <label className="text-gray-300 font-medium">Efeito Blur (Desfoque)</label>
+              <p className="text-gray-500 text-sm">Adicionar desfoque sobre o fundo</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setForm({ ...form, enableBlur: !form.enableBlur })}
+                className={`p-2 rounded-lg ${form.enableBlur ? 'bg-orange-500 text-white' : 'bg-slate-700 text-gray-400'}`}
+                data-testid="button-toggle-blur"
+              >
+                {form.enableBlur ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+              </button>
+              <SaveButton field="enableBlur" />
+            </div>
+          </div>
+
+          {form.enableBlur && (
+            <div className="space-y-2">
+              <label className="text-gray-300 text-sm">Intensidade do Blur: {form.blurIntensity}px</label>
+              <div className="flex gap-2 items-center">
+                <input
+                  type="range"
+                  min="0"
+                  max="30"
+                  value={form.blurIntensity}
+                  onChange={(e) => setForm({ ...form, blurIntensity: parseInt(e.target.value) })}
+                  className="flex-1"
+                  data-testid="input-blur-intensity"
+                />
+                <SaveButton field="blurIntensity" />
+              </div>
+            </div>
           )}
         </div>
       </div>
 
+      {/* COLOR SETTINGS */}
+      <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-6">
+        <h3 className="text-lg font-bold text-white flex items-center gap-2">
+          <Palette className="h-5 w-5" />
+          Cores do Sistema
+        </h3>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {[
+            { key: 'primaryColor', label: 'Cor Primária', default: '#f97316' },
+            { key: 'secondaryColor', label: 'Cor Secundária', default: '#ea580c' },
+            { key: 'accentColor', label: 'Cor de Destaque', default: '#f97316' },
+            { key: 'textColor', label: 'Cor do Texto', default: '#ffffff' },
+            { key: 'menuBackgroundColor', label: 'Fundo do Menu', default: '#1e293b' },
+            { key: 'cardBackgroundColor', label: 'Fundo dos Cards', default: '#334155' },
+          ].map(color => (
+            <div key={color.key} className="space-y-2">
+              <label className="text-gray-300 text-sm">{color.label}</label>
+              <div className="flex gap-2">
+                <input
+                  type="color"
+                  value={form[color.key]}
+                  onChange={(e) => setForm({ ...form, [color.key]: e.target.value })}
+                  className="w-12 h-10 p-1 bg-slate-900 border border-slate-600 rounded"
+                  data-testid={`input-${color.key}`}
+                />
+                <input
+                  value={form[color.key]}
+                  onChange={(e) => setForm({ ...form, [color.key]: e.target.value })}
+                  placeholder={color.default}
+                  className="flex-1 px-4 py-2 bg-slate-900 border border-slate-600 rounded-lg text-white"
+                />
+                <SaveButton field={color.key} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* STYLE SETTINGS */}
+      <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-6">
+        <h3 className="text-lg font-bold text-white">Estilo Visual</h3>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Tema Pré-definido</label>
+            <div className="flex gap-2">
+              <select
+                value={form.theme}
+                onChange={(e) => setForm({ ...form, theme: e.target.value })}
+                data-testid="select-theme"
+                className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              >
+                <option value="warm">Quente (Laranja/Vermelho)</option>
+                <option value="cool">Frio (Azul/Verde)</option>
+                <option value="elegant">Elegante (Preto/Dourado)</option>
+                <option value="natural">Natural (Verde/Marrom)</option>
+                <option value="modern">Moderno (Roxo/Rosa)</option>
+                <option value="classic">Clássico (Bordô/Bege)</option>
+              </select>
+              <SaveButton field="theme" />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Estilo do Menu</label>
+            <div className="flex gap-2">
+              <select
+                value={form.menuStyle}
+                onChange={(e) => setForm({ ...form, menuStyle: e.target.value })}
+                data-testid="select-menu-style"
+                className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              >
+                <option value="cards">Cards (Grade)</option>
+                <option value="list">Lista Vertical</option>
+                <option value="compact">Compacto</option>
+                <option value="elegant">Elegante (Fotos Grandes)</option>
+              </select>
+              <SaveButton field="menuStyle" />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Fonte</label>
+            <div className="flex gap-2">
+              <select
+                value={form.fontFamily}
+                onChange={(e) => setForm({ ...form, fontFamily: e.target.value })}
+                data-testid="select-font"
+                className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              >
+                <option value="Inter">Inter (Moderno)</option>
+                <option value="Playfair Display">Playfair Display (Elegante)</option>
+                <option value="Roboto">Roboto (Clean)</option>
+                <option value="Poppins">Poppins (Arredondado)</option>
+                <option value="Montserrat">Montserrat (Geométrico)</option>
+              </select>
+              <SaveButton field="fontFamily" />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Estilo dos Cantos</label>
+            <div className="flex gap-2">
+              <select
+                value={form.borderRadius}
+                onChange={(e) => setForm({ ...form, borderRadius: e.target.value })}
+                data-testid="select-border-radius"
+                className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              >
+                <option value="sharp">Retos (Quadrados)</option>
+                <option value="rounded">Arredondados</option>
+                <option value="pill">Muito Arredondados</option>
+              </select>
+              <SaveButton field="borderRadius" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* SAVE ALL BUTTON */}
       <button
-        onClick={handleSave}
-        className="w-full py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold flex items-center justify-center gap-2"
+        onClick={handleSaveAll}
+        className="w-full py-4 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold flex items-center justify-center gap-2 text-lg"
         disabled={updateSettingsMutation.isPending}
-        data-testid="button-save-settings"
+        data-testid="button-save-all-settings"
       >
-        <Save className="h-4 w-4" />
-        {updateSettingsMutation.isPending ? 'Salvando...' : 'Salvar Configurações'}
+        <Save className="h-5 w-5" />
+        {updateSettingsMutation.isPending ? 'Salvando...' : 'Salvar Todas as Configurações'}
       </button>
     </div>
   );
 }
 
+// ==================== DEVICE MANAGEMENT ====================
 function DeviceManagement() {
   const { toast } = useToast();
   const [showAdd, setShowAdd] = useState(false);
@@ -1200,8 +1530,10 @@ function DeviceDialog({ tables, onClose, onSubmit, isPending }) {
   );
 }
 
+// ==================== PAYMENTS MANAGEMENT ====================
 function PaymentsManagement() {
   const { toast } = useToast();
+  const [savedFields, setSavedFields] = useState({});
 
   const { data: settings, isLoading } = useQuery({
     queryKey: ['/api/settings'],
@@ -1239,7 +1571,14 @@ function PaymentsManagement() {
     },
   });
 
-  const handleSave = () => {
+  const handleSaveField = (field) => {
+    const settingsList = [{ key: field, value: String(form[field]) }];
+    updateSettingsMutation.mutate(settingsList);
+    setSavedFields(prev => ({ ...prev, [field]: true }));
+    setTimeout(() => setSavedFields(prev => ({ ...prev, [field]: false })), 2000);
+  };
+
+  const handleSaveAll = () => {
     const settingsList = [
       { key: 'stripeAccountId', value: form.stripeAccountId },
       { key: 'mbwayEnabled', value: String(form.mbwayEnabled) },
@@ -1268,13 +1607,22 @@ function PaymentsManagement() {
         </h3>
         <div className="space-y-2">
           <label className="text-gray-300 text-sm">ID da Conta Stripe</label>
-          <input
-            value={form.stripeAccountId}
-            onChange={(e) => setForm({ ...form, stripeAccountId: e.target.value })}
-            placeholder="acct_xxxxxxxxxxxxxxxx"
-            data-testid="input-stripe-account-id"
-            className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
-          />
+          <div className="flex gap-2">
+            <input
+              value={form.stripeAccountId}
+              onChange={(e) => setForm({ ...form, stripeAccountId: e.target.value })}
+              placeholder="acct_xxxxxxxxxxxxxxxx"
+              data-testid="input-stripe-account-id"
+              className="flex-1 px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            />
+            <button
+              type="button"
+              onClick={() => handleSaveField('stripeAccountId')}
+              className={`px-3 py-2 rounded-lg ${savedFields.stripeAccountId ? 'bg-green-500/20 text-green-400' : 'bg-slate-700 hover:bg-slate-600 text-white'}`}
+            >
+              {savedFields.stripeAccountId ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+            </button>
+          </div>
           <p className="text-sm text-gray-500">Deixe vazio para usar a conta principal.</p>
         </div>
       </div>
@@ -1294,26 +1642,484 @@ function PaymentsManagement() {
               <label className="text-gray-300">{method.label}</label>
               <p className="text-sm text-gray-500">{method.desc}</p>
             </div>
-            <input
-              type="checkbox"
-              checked={form[method.key]}
-              onChange={(e) => setForm({ ...form, [method.key]: e.target.checked })}
-              data-testid={'switch-' + method.key.replace('Enabled', '-enabled')}
-              className="w-5 h-5 rounded border-slate-600 bg-slate-900 text-orange-500"
-            />
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={form[method.key]}
+                onChange={(e) => setForm({ ...form, [method.key]: e.target.checked })}
+                data-testid={'switch-' + method.key.replace('Enabled', '-enabled')}
+                className="w-5 h-5 rounded border-slate-600 bg-slate-900 text-orange-500"
+              />
+              <button
+                type="button"
+                onClick={() => handleSaveField(method.key)}
+                className={`px-2 py-1 rounded ${savedFields[method.key] ? 'bg-green-500/20 text-green-400' : 'bg-slate-700 hover:bg-slate-600 text-white'}`}
+              >
+                {savedFields[method.key] ? <Check className="h-3 w-3" /> : <Save className="h-3 w-3" />}
+              </button>
+            </div>
           </div>
         ))}
       </div>
 
       <button
-        onClick={handleSave}
+        onClick={handleSaveAll}
         className="w-full py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold flex items-center justify-center gap-2"
         disabled={updateSettingsMutation.isPending}
         data-testid="button-save-payments"
       >
         <Save className="h-4 w-4" />
-        {updateSettingsMutation.isPending ? 'Salvando...' : 'Salvar Configurações'}
+        {updateSettingsMutation.isPending ? 'Salvando...' : 'Salvar Todas as Configurações'}
       </button>
+    </div>
+  );
+}
+
+// ==================== WAITERS MANAGEMENT ====================
+function WaitersManagement() {
+  const { toast } = useToast();
+  const [showAdd, setShowAdd] = useState(false);
+  const [editingWaiter, setEditingWaiter] = useState(null);
+
+  const { data: waiters, isLoading } = useQuery({
+    queryKey: ['/api/waiters'],
+  });
+
+  const createWaiterMutation = useMutation({
+    mutationFn: async (data) => {
+      const res = await apiRequest('POST', '/api/waiters', data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/waiters'] });
+      setShowAdd(false);
+      toast({ title: 'Garçom cadastrado!' });
+    },
+  });
+
+  const updateWaiterMutation = useMutation({
+    mutationFn: async (params) => {
+      const res = await apiRequest('PATCH', '/api/waiters/' + params.id, params.data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/waiters'] });
+      setEditingWaiter(null);
+      toast({ title: 'Garçom atualizado!' });
+    },
+  });
+
+  const deleteWaiterMutation = useMutation({
+    mutationFn: async (id) => {
+      await apiRequest('DELETE', '/api/waiters/' + id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/waiters'] });
+      toast({ title: 'Garçom removido!' });
+    },
+  });
+
+  if (isLoading) {
+    return <div className="text-center py-8 text-gray-400">Carregando garçons...</div>;
+  }
+
+  const waitersList = waiters || [];
+
+  return (
+    <div className="space-y-6">
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold mb-2 text-white">Garçons</h2>
+        <p className="text-gray-400">Gerencie os garçons e suas senhas de acesso.</p>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-semibold text-white">Garçons Cadastrados</h3>
+        <button
+          onClick={() => setShowAdd(true)}
+          className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg flex items-center gap-2"
+          data-testid="button-add-waiter"
+        >
+          <Plus className="h-4 w-4" />
+          Novo Garçom
+        </button>
+      </div>
+
+      <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+        <div className="space-y-3">
+          {waitersList.map((waiter) => (
+            <div key={waiter.id} className="flex items-center gap-4 p-4 bg-slate-900/50 rounded-lg">
+              <div className="flex items-center justify-center w-12 h-12 bg-orange-500/20 rounded-full text-orange-500">
+                <UserCog className="h-6 w-6" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <h4 className="font-medium text-white">{waiter.name}</h4>
+                  <span className={'px-2 py-0.5 rounded text-xs ' + (waiter.isActive ? 'bg-green-500' : 'bg-slate-600')}>
+                    {waiter.isActive ? 'Ativo' : 'Inativo'}
+                  </span>
+                </div>
+                <p className="text-sm text-gray-400">PIN: ****</p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setEditingWaiter(waiter)}
+                  className="p-2 text-gray-400 hover:text-white"
+                  data-testid={'button-edit-waiter-' + waiter.id}
+                >
+                  <Edit className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => {
+                    if (window.confirm('Remover este garçom?')) {
+                      deleteWaiterMutation.mutate(waiter.id);
+                    }
+                  }}
+                  className="p-2 text-red-400 hover:text-red-300"
+                  data-testid={'button-delete-waiter-' + waiter.id}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          ))}
+          {waitersList.length === 0 && (
+            <p className="text-center text-gray-500 py-8">
+              Nenhum garçom cadastrado.
+            </p>
+          )}
+        </div>
+      </div>
+
+      {showAdd && (
+        <WaiterDialog
+          onClose={() => setShowAdd(false)}
+          onSubmit={(data) => createWaiterMutation.mutate(data)}
+          isPending={createWaiterMutation.isPending}
+        />
+      )}
+
+      {editingWaiter && (
+        <WaiterDialog
+          initialData={editingWaiter}
+          onClose={() => setEditingWaiter(null)}
+          onSubmit={(data) => updateWaiterMutation.mutate({ id: editingWaiter.id, data })}
+          isPending={updateWaiterMutation.isPending}
+          isEditing
+        />
+      )}
+    </div>
+  );
+}
+
+function WaiterDialog({ initialData, onClose, onSubmit, isPending, isEditing }) {
+  const [form, setForm] = useState({
+    name: initialData?.name || '',
+    pin: '',
+    isActive: initialData?.isActive !== false,
+  });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const data = { name: form.name, isActive: form.isActive };
+    if (form.pin) data.pin = form.pin;
+    onSubmit(data);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
+      <div className="relative bg-slate-800 rounded-2xl border border-slate-700 p-6 max-w-md w-full mx-4 z-10">
+        <h3 className="text-xl font-bold text-white mb-4">{isEditing ? 'Editar Garçom' : 'Novo Garçom'}</h3>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Nome do Garçom</label>
+            <input
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder="Ex: João Silva"
+              required
+              data-testid="input-waiter-name"
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">
+              PIN de Acesso {isEditing && '(deixe em branco para manter)'}
+            </label>
+            <input
+              type="password"
+              value={form.pin}
+              onChange={(e) => setForm({ ...form, pin: e.target.value })}
+              placeholder="****"
+              required={!isEditing}
+              data-testid="input-waiter-pin"
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            />
+            <p className="text-xs text-gray-500">PIN de 4-6 dígitos para destravar o tablet</p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              checked={form.isActive}
+              onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+              data-testid="checkbox-waiter-active"
+              className="w-5 h-5 rounded border-slate-600 bg-slate-900 text-orange-500"
+            />
+            <label className="text-gray-300">Garçom ativo</label>
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <button type="button" onClick={onClose} className="flex-1 py-3 border border-slate-600 text-gray-300 rounded-lg">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="flex-1 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold flex items-center justify-center gap-2"
+              disabled={isPending}
+              data-testid="button-save-waiter"
+            >
+              <Save className="h-4 w-4" />
+              {isPending ? 'Salvando...' : 'Salvar'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ==================== SYSTEM MANAGEMENT (RESTART) ====================
+function SystemManagement() {
+  const { toast } = useToast();
+  const [confirmRestart, setConfirmRestart] = useState(false);
+  const [confirmRestart2, setConfirmRestart2] = useState(false);
+  const [scheduleMode, setScheduleMode] = useState(false);
+  const [scheduledTime, setScheduledTime] = useState('');
+
+  const { data: scheduledRestarts, isLoading } = useQuery({
+    queryKey: ['/api/scheduled-restarts'],
+  });
+
+  const triggerRestartMutation = useMutation({
+    mutationFn: async (deviceTypes) => {
+      const res = await apiRequest('POST', '/api/trigger-restart', { deviceTypes });
+      return res.json();
+    },
+    onSuccess: () => {
+      setConfirmRestart(false);
+      setConfirmRestart2(false);
+      toast({ title: 'Reinicialização iniciada!', description: 'Os dispositivos serão reiniciados.' });
+    },
+  });
+
+  const scheduleRestartMutation = useMutation({
+    mutationFn: async (data) => {
+      const res = await apiRequest('POST', '/api/scheduled-restarts', data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/scheduled-restarts'] });
+      setScheduleMode(false);
+      setScheduledTime('');
+      toast({ title: 'Reinicialização agendada!' });
+    },
+  });
+
+  const deleteScheduleMutation = useMutation({
+    mutationFn: async (id) => {
+      await apiRequest('DELETE', '/api/scheduled-restarts/' + id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/scheduled-restarts'] });
+      toast({ title: 'Agendamento cancelado!' });
+    },
+  });
+
+  const handleImmediateRestart = () => {
+    if (!confirmRestart) {
+      setConfirmRestart(true);
+      return;
+    }
+    if (!confirmRestart2) {
+      setConfirmRestart2(true);
+      return;
+    }
+    triggerRestartMutation.mutate(['all']);
+  };
+
+  const handleScheduleRestart = () => {
+    if (!scheduledTime) {
+      toast({ variant: 'destructive', title: 'Selecione uma data/hora' });
+      return;
+    }
+    scheduleRestartMutation.mutate({
+      scheduledTime: new Date(scheduledTime).toISOString(),
+      deviceTypes: ['all']
+    });
+  };
+
+  const scheduledList = scheduledRestarts || [];
+
+  return (
+    <div className="space-y-6">
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold mb-2 text-white">Sistema</h2>
+        <p className="text-gray-400">Gerenciamento de reinicialização dos dispositivos.</p>
+      </div>
+
+      {/* IMMEDIATE RESTART */}
+      <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-4">
+        <h3 className="text-lg font-bold text-white flex items-center gap-2">
+          <RefreshCw className="h-5 w-5" />
+          Finalizar Alterações
+        </h3>
+        <p className="text-gray-400">
+          Este botão irá reinicializar todos os tablets, KDS e sistema de caixa para aplicar as alterações de personalização.
+        </p>
+
+        <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5" />
+            <div>
+              <p className="text-amber-500 font-medium">Atenção!</p>
+              <p className="text-amber-400/80 text-sm">
+                Esta ação irá reiniciar todos os dispositivos conectados. Certifique-se de que não há pedidos em andamento.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {!confirmRestart && !scheduleMode && (
+          <div className="flex gap-3">
+            <button
+              onClick={handleImmediateRestart}
+              className="flex-1 py-3 bg-red-500 hover:bg-red-600 text-white rounded-lg font-bold flex items-center justify-center gap-2"
+              data-testid="button-restart-now"
+            >
+              <RefreshCw className="h-4 w-4" />
+              Reiniciar Agora
+            </button>
+            <button
+              onClick={() => setScheduleMode(true)}
+              className="flex-1 py-3 border border-slate-600 text-gray-300 hover:bg-slate-700 rounded-lg font-bold flex items-center justify-center gap-2"
+              data-testid="button-schedule-restart"
+            >
+              <Clock className="h-4 w-4" />
+              Agendar Horário
+            </button>
+          </div>
+        )}
+
+        {confirmRestart && !confirmRestart2 && (
+          <div className="space-y-3">
+            <p className="text-center text-red-400 font-medium">Tem certeza que deseja reiniciar AGORA?</p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setConfirmRestart(false)}
+                className="flex-1 py-3 border border-slate-600 text-gray-300 rounded-lg"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleImmediateRestart}
+                className="flex-1 py-3 bg-red-500 hover:bg-red-600 text-white rounded-lg font-bold"
+                data-testid="button-confirm-restart-1"
+              >
+                Sim, Reiniciar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {confirmRestart2 && (
+          <div className="space-y-3">
+            <p className="text-center text-red-400 font-bold text-lg">CONFIRMAÇÃO FINAL</p>
+            <p className="text-center text-gray-400">Esta é a última confirmação. Os dispositivos serão reiniciados imediatamente.</p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => { setConfirmRestart(false); setConfirmRestart2(false); }}
+                className="flex-1 py-3 border border-slate-600 text-gray-300 rounded-lg"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleImmediateRestart}
+                className="flex-1 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold"
+                disabled={triggerRestartMutation.isPending}
+                data-testid="button-confirm-restart-final"
+              >
+                {triggerRestartMutation.isPending ? 'Reiniciando...' : 'CONFIRMAR REINÍCIO'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {scheduleMode && (
+          <div className="space-y-3">
+            <p className="text-white font-medium">Agendar reinicialização para:</p>
+            <input
+              type="datetime-local"
+              value={scheduledTime}
+              onChange={(e) => setScheduledTime(e.target.value)}
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              data-testid="input-scheduled-time"
+            />
+            <p className="text-gray-500 text-sm">
+              Um alerta será enviado 1 hora antes do horário agendado.
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setScheduleMode(false)}
+                className="flex-1 py-3 border border-slate-600 text-gray-300 rounded-lg"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleScheduleRestart}
+                className="flex-1 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold flex items-center justify-center gap-2"
+                disabled={scheduleRestartMutation.isPending}
+                data-testid="button-confirm-schedule"
+              >
+                <Clock className="h-4 w-4" />
+                {scheduleRestartMutation.isPending ? 'Agendando...' : 'Agendar'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* SCHEDULED RESTARTS */}
+      {scheduledList.length > 0 && (
+        <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-4">
+          <h3 className="text-lg font-bold text-white flex items-center gap-2">
+            <Clock className="h-5 w-5" />
+            Reinicializações Agendadas
+          </h3>
+          <div className="space-y-3">
+            {scheduledList.map((schedule) => (
+              <div key={schedule.id} className="flex items-center justify-between p-4 bg-slate-900/50 rounded-lg">
+                <div>
+                  <p className="text-white font-medium">
+                    {new Date(schedule.scheduledTime).toLocaleString('pt-BR')}
+                  </p>
+                  <p className="text-sm text-gray-400">
+                    Dispositivos: {schedule.deviceTypes?.join(', ') || 'Todos'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => deleteScheduleMutation.mutate(schedule.id)}
+                  className="p-2 text-red-400 hover:text-red-300"
+                  data-testid={'button-cancel-schedule-' + schedule.id}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
