@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useCart } from '../lib/store';
 import { apiRequest, queryClient } from '../lib/queryClient';
+import useThemeSettings from '../hooks/useThemeSettings';
 
 function Menu() {
   const [activeCategory, setActiveCategory] = useState('all');
@@ -11,6 +12,7 @@ function Menu() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const cart = useCart();
   const navigate = useNavigate();
+  const theme = useThemeSettings();
 
   const { data: menu, isLoading, error } = useQuery({
     queryKey: ['/api/menu'],
