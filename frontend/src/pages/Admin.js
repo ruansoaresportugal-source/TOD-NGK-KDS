@@ -1705,7 +1705,7 @@ function WaitersManagement() {
   const [showAdd, setShowAdd] = useState(false);
   const [editingWaiter, setEditingWaiter] = useState(null);
 
-  const { data: waiters, isLoading } = useQuery({
+  const { data: waiters, isLoading, refetch: refetchWaiters } = useQuery({
     queryKey: ['/api/waiters'],
   });
 
@@ -1715,9 +1715,12 @@ function WaitersManagement() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/waiters'] });
+      refetchWaiters();
       setShowAdd(false);
       toast({ title: 'Garçom cadastrado!' });
+    },
+    onError: (error) => {
+      toast({ variant: 'destructive', title: 'Erro', description: error.message || 'Falha ao cadastrar garçom' });
     },
   });
 
@@ -1727,9 +1730,12 @@ function WaitersManagement() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/waiters'] });
+      refetchWaiters();
       setEditingWaiter(null);
       toast({ title: 'Garçom atualizado!' });
+    },
+    onError: (error) => {
+      toast({ variant: 'destructive', title: 'Erro', description: error.message || 'Falha ao atualizar garçom' });
     },
   });
 
@@ -1738,8 +1744,11 @@ function WaitersManagement() {
       await apiRequest('DELETE', '/api/waiters/' + id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/waiters'] });
+      refetchWaiters();
       toast({ title: 'Garçom removido!' });
+    },
+    onError: (error) => {
+      toast({ variant: 'destructive', title: 'Erro', description: error.message || 'Falha ao remover garçom' });
     },
   });
 
