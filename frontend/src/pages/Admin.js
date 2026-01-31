@@ -2,25 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '../lib/queryClient';
 import { useToast } from '../hooks/use-toast';
-import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../components/ui/dialog';
-import { Badge } from '../components/ui/badge';
-import { Textarea } from '../components/ui/textarea';
-import { Switch } from '../components/ui/switch';
-import {
-  Settings, UtensilsCrossed, Tablet, LogOut, Plus, Trash2, Edit,
-  Palette, Image, Save, ArrowLeft, ChefHat, Wallet, Users, CreditCard,
-  Grid3X3, Circle, Square, RectangleHorizontal
-} from 'lucide-react';
+import { Settings, UtensilsCrossed, Tablet, LogOut, Plus, Trash2, Edit, Palette, Save, ArrowLeft, ChefHat, Wallet, Users, Grid3X3, Circle, Square } from 'lucide-react';
 
-export default function Admin() {
+function Admin() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [password, setPassword] = useState('');
+  const [activeTab, setActiveTab] = useState('menu');
   const { toast } = useToast();
 
   const loginMutation = useMutation({
@@ -48,39 +35,36 @@ export default function Admin() {
   if (!isLoggedIn) {
     return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
-        <Card className="w-full max-w-md bg-slate-800 border-slate-700">
-          <CardHeader className="text-center">
-            <CardTitle className="flex items-center justify-center gap-2 text-2xl text-white">
+        <div className="w-full max-w-md bg-slate-800 border border-slate-700 rounded-2xl p-6">
+          <div className="text-center mb-6">
+            <h1 className="text-2xl font-bold text-white flex items-center justify-center gap-2">
               <Settings className="h-6 w-6" />
               Painel Administrativo
-            </CardTitle>
-            <CardDescription className="text-gray-400">Digite a senha de administrador para acessar</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="password" className="text-gray-300">Senha</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Digite a senha"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  data-testid="input-admin-password"
-                  className="bg-slate-900 border-slate-600 text-white"
-                />
-              </div>
-              <Button
-                type="submit"
-                className="w-full bg-orange-500 hover:bg-orange-600"
-                disabled={loginMutation.isPending}
-                data-testid="button-admin-login"
-              >
-                {loginMutation.isPending ? 'Entrando...' : 'Entrar'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+            </h1>
+            <p className="text-gray-400 text-sm mt-2">Digite a senha de administrador para acessar</p>
+          </div>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-gray-300 text-sm">Senha</label>
+              <input
+                type="password"
+                placeholder="Digite a senha"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                data-testid="input-admin-password"
+                className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold"
+              disabled={loginMutation.isPending}
+              data-testid="button-admin-login"
+            >
+              {loginMutation.isPending ? 'Entrando...' : 'Entrar'}
+            </button>
+          </form>
+        </div>
       </div>
     );
   }
@@ -94,63 +78,58 @@ export default function Admin() {
             Painel Administrativo
           </h1>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => window.location.href = '/'} data-testid="button-back-home" className="border-slate-600 text-gray-300 hover:bg-slate-700">
-              <ArrowLeft className="h-4 w-4 mr-2" />
+            <button
+              onClick={() => window.location.href = '/'}
+              className="px-4 py-2 border border-slate-600 text-gray-300 rounded-lg hover:bg-slate-700 flex items-center gap-2"
+              data-testid="button-back-home"
+            >
+              <ArrowLeft className="h-4 w-4" />
               Voltar
-            </Button>
-            <Button variant="ghost" onClick={() => setIsLoggedIn(false)} data-testid="button-logout" className="text-gray-300 hover:bg-slate-700">
-              <LogOut className="h-4 w-4 mr-2" />
+            </button>
+            <button
+              onClick={() => setIsLoggedIn(false)}
+              className="px-4 py-2 text-gray-300 hover:bg-slate-700 rounded-lg flex items-center gap-2"
+              data-testid="button-logout"
+            >
+              <LogOut className="h-4 w-4" />
               Sair
-            </Button>
+            </button>
           </div>
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto p-4">
-        <Tabs defaultValue="menu" className="w-full">
-          <TabsList className="grid w-full grid-cols-5 mb-6 bg-slate-800">
-            <TabsTrigger value="menu" className="flex items-center gap-2 data-[state=active]:bg-orange-500 data-[state=active]:text-white" data-testid="tab-menu">
-              <UtensilsCrossed className="h-4 w-4" />
-              Cardápio
-            </TabsTrigger>
-            <TabsTrigger value="tables" className="flex items-center gap-2 data-[state=active]:bg-orange-500 data-[state=active]:text-white" data-testid="tab-tables">
-              <Grid3X3 className="h-4 w-4" />
-              Mesas
-            </TabsTrigger>
-            <TabsTrigger value="settings" className="flex items-center gap-2 data-[state=active]:bg-orange-500 data-[state=active]:text-white" data-testid="tab-settings">
-              <Palette className="h-4 w-4" />
-              Aparência
-            </TabsTrigger>
-            <TabsTrigger value="devices" className="flex items-center gap-2 data-[state=active]:bg-orange-500 data-[state=active]:text-white" data-testid="tab-devices">
-              <Tablet className="h-4 w-4" />
-              Dispositivos
-            </TabsTrigger>
-            <TabsTrigger value="payments" className="flex items-center gap-2 data-[state=active]:bg-orange-500 data-[state=active]:text-white" data-testid="tab-payments">
-              <Wallet className="h-4 w-4" />
-              Pagamentos
-            </TabsTrigger>
-          </TabsList>
+        <div className="flex flex-wrap gap-2 mb-6 bg-slate-800 p-2 rounded-xl">
+          {[
+            { id: 'menu', label: 'Cardápio', Icon: UtensilsCrossed },
+            { id: 'tables', label: 'Mesas', Icon: Grid3X3 },
+            { id: 'settings', label: 'Aparência', Icon: Palette },
+            { id: 'devices', label: 'Dispositivos', Icon: Tablet },
+            { id: 'payments', label: 'Pagamentos', Icon: Wallet },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              data-testid={'tab-' + tab.id}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-all ${
+                activeTab === tab.id
+                  ? 'bg-orange-500 text-white'
+                  : 'text-gray-400 hover:bg-slate-700'
+              }`}
+            >
+              <tab.Icon className="h-4 w-4" />
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
-          <TabsContent value="menu" className="mt-0">
-            <MenuManagement />
-          </TabsContent>
-
-          <TabsContent value="tables" className="mt-0">
-            <TablesManagement />
-          </TabsContent>
-
-          <TabsContent value="settings" className="mt-0">
-            <SettingsManagement />
-          </TabsContent>
-
-          <TabsContent value="devices" className="mt-0">
-            <DeviceManagement />
-          </TabsContent>
-
-          <TabsContent value="payments" className="mt-0">
-            <PaymentsManagement />
-          </TabsContent>
-        </Tabs>
+        <div className="mt-6">
+          {activeTab === 'menu' && <MenuManagement />}
+          {activeTab === 'tables' && <TablesManagement />}
+          {activeTab === 'settings' && <SettingsManagement />}
+          {activeTab === 'devices' && <DeviceManagement />}
+          {activeTab === 'payments' && <PaymentsManagement />}
+        </div>
       </main>
     </div>
   );
@@ -158,9 +137,9 @@ export default function Admin() {
 
 function MenuManagement() {
   const { toast } = useToast();
+  const [showAddItem, setShowAddItem] = useState(false);
+  const [showAddCategory, setShowAddCategory] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
-  const [isAddingItem, setIsAddingItem] = useState(false);
-  const [isAddingCategory, setIsAddingCategory] = useState(false);
 
   const { data: menu, isLoading } = useQuery({
     queryKey: ['/api/menu'],
@@ -173,30 +152,30 @@ function MenuManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
-      setIsAddingItem(false);
+      setShowAddItem(false);
       toast({ title: 'Item criado com sucesso!' });
     },
   });
 
   const updateItemMutation = useMutation({
-    mutationFn: async ({ id, ...item }) => {
-      const res = await apiRequest('PATCH', `/api/admin/menu/items/${id}`, item);
+    mutationFn: async (params) => {
+      const res = await apiRequest('PATCH', '/api/admin/menu/items/' + params.id, params.data);
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
       setEditingItem(null);
-      toast({ title: 'Item atualizado com sucesso!' });
+      toast({ title: 'Item atualizado!' });
     },
   });
 
   const deleteItemMutation = useMutation({
     mutationFn: async (id) => {
-      await apiRequest('DELETE', `/api/admin/menu/items/${id}`);
+      await apiRequest('DELETE', '/api/admin/menu/items/' + id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
-      toast({ title: 'Item removido com sucesso!' });
+      toast({ title: 'Item removido!' });
     },
   });
 
@@ -207,18 +186,18 @@ function MenuManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
-      setIsAddingCategory(false);
-      toast({ title: 'Categoria criada com sucesso!' });
+      setShowAddCategory(false);
+      toast({ title: 'Categoria criada!' });
     },
   });
 
   const deleteCategoryMutation = useMutation({
     mutationFn: async (id) => {
-      await apiRequest('DELETE', `/api/admin/menu/categories/${id}`);
+      await apiRequest('DELETE', '/api/admin/menu/categories/' + id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
-      toast({ title: 'Categoria removida com sucesso!' });
+      toast({ title: 'Categoria removida!' });
     },
   });
 
@@ -230,183 +209,225 @@ function MenuManagement() {
     <div className="space-y-6">
       <div className="mb-6">
         <h2 className="text-2xl font-bold mb-2 text-white">Cardápio</h2>
-        <p className="text-gray-400">Gerencie categorias e itens do cardápio com preços, descrições e alérgenos.</p>
+        <p className="text-gray-400">Gerencie categorias e itens do cardápio.</p>
       </div>
+
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-white">Categorias e Itens</h3>
         <div className="flex gap-2">
-          <Dialog open={isAddingCategory} onOpenChange={setIsAddingCategory}>
-            <DialogTrigger asChild>
-              <Button variant="outline" data-testid="button-add-category" className="border-slate-600 text-gray-300 hover:bg-slate-700">
-                <Plus className="h-4 w-4 mr-2" />
-                Nova Categoria
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="bg-slate-800 border-slate-700 text-white">
-              <DialogHeader>
-                <DialogTitle>Nova Categoria</DialogTitle>
-              </DialogHeader>
-              <CategoryForm
-                onSubmit={(data) => createCategoryMutation.mutate(data)}
-                isPending={createCategoryMutation.isPending}
-              />
-            </DialogContent>
-          </Dialog>
-
-          <Dialog open={isAddingItem} onOpenChange={setIsAddingItem}>
-            <DialogTrigger asChild>
-              <Button data-testid="button-add-item" className="bg-orange-500 hover:bg-orange-600">
-                <Plus className="h-4 w-4 mr-2" />
-                Novo Item
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl bg-slate-800 border-slate-700 text-white">
-              <DialogHeader>
-                <DialogTitle>Novo Item do Cardápio</DialogTitle>
-              </DialogHeader>
-              <ItemForm
-                categories={menu || []}
-                onSubmit={(data) => createItemMutation.mutate(data)}
-                isPending={createItemMutation.isPending}
-              />
-            </DialogContent>
-          </Dialog>
+          <button
+            onClick={() => setShowAddCategory(true)}
+            className="px-4 py-2 border border-slate-600 text-gray-300 rounded-lg hover:bg-slate-700 flex items-center gap-2"
+            data-testid="button-add-category"
+          >
+            <Plus className="h-4 w-4" />
+            Nova Categoria
+          </button>
+          <button
+            onClick={() => setShowAddItem(true)}
+            className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg flex items-center gap-2"
+            data-testid="button-add-item"
+          >
+            <Plus className="h-4 w-4" />
+            Novo Item
+          </button>
         </div>
       </div>
 
-      {menu?.map((category) => (
-        <Card key={category.id} className="bg-slate-800 border-slate-700">
-          <CardHeader className="flex flex-row items-center justify-between gap-2">
+      {menu && menu.map((category) => (
+        <div key={category.id} className="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden">
+          <div className="p-4 border-b border-slate-700 flex items-center justify-between">
             <div>
-              <CardTitle className="text-lg text-white">{category.name}</CardTitle>
-              <CardDescription className="text-gray-400">{category.items.length} itens</CardDescription>
+              <h4 className="text-lg font-bold text-white">{category.name}</h4>
+              <p className="text-sm text-gray-400">{category.items.length} itens</p>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
               onClick={() => {
                 if (window.confirm('Remover esta categoria?')) {
                   deleteCategoryMutation.mutate(category.id);
                 }
               }}
-              data-testid={`button-delete-category-${category.id}`}
-              className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
+              className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded"
+              data-testid={'button-delete-category-' + category.id}
             >
               <Trash2 className="h-4 w-4" />
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {category.items.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center gap-4 p-3 bg-slate-900/50 rounded-lg"
-                >
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="w-16 h-16 object-cover rounded-md"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-medium text-white">{item.name}</h4>
-                      {!item.available && (
-                        <Badge variant="secondary" className="bg-slate-700 text-gray-400">Indisponível</Badge>
-                      )}
-                    </div>
-                    <p className="text-sm text-gray-400 truncate">
-                      {item.description}
-                    </p>
-                    {item.allergens && (
-                      <p className="text-xs text-orange-500 mt-1">
-                        Alérgenos: {item.allergens}
-                      </p>
+            </button>
+          </div>
+          <div className="p-4 space-y-3">
+            {category.items.map((item) => (
+              <div key={item.id} className="flex items-center gap-4 p-3 bg-slate-900/50 rounded-lg">
+                <img src={item.image} alt={item.name} className="w-16 h-16 object-cover rounded-md" />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h5 className="font-medium text-white">{item.name}</h5>
+                    {!item.available && (
+                      <span className="px-2 py-0.5 bg-slate-700 text-gray-400 text-xs rounded">Indisponível</span>
                     )}
                   </div>
-                  <div className="text-right">
-                    <p className="font-semibold text-lg text-orange-500">
-                      € {Number(item.price).toFixed(2)}
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      ~{item.prepTime} min
-                    </p>
-                  </div>
-                  <div className="flex gap-1">
-                    <Dialog open={editingItem?.id === item.id} onOpenChange={(open) => !open && setEditingItem(null)}>
-                      <DialogTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setEditingItem(item)}
-                          data-testid={`button-edit-item-${item.id}`}
-                          className="text-gray-400 hover:text-white"
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent className="max-w-2xl bg-slate-800 border-slate-700 text-white">
-                        <DialogHeader>
-                          <DialogTitle>Editar Item</DialogTitle>
-                        </DialogHeader>
-                        <ItemForm
-                          categories={menu || []}
-                          initialData={item}
-                          onSubmit={(data) => updateItemMutation.mutate({ id: item.id, ...data })}
-                          isPending={updateItemMutation.isPending}
-                        />
-                      </DialogContent>
-                    </Dialog>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => {
-                        if (window.confirm('Remover este item?')) {
-                          deleteItemMutation.mutate(item.id);
-                        }
-                      }}
-                      data-testid={`button-delete-item-${item.id}`}
-                      className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
+                  <p className="text-sm text-gray-400 truncate">{item.description}</p>
+                  {item.allergens && (
+                    <p className="text-xs text-orange-500 mt-1">Alérgenos: {item.allergens}</p>
+                  )}
                 </div>
-              ))}
-              {category.items.length === 0 && (
-                <p className="text-gray-500 text-center py-4">
-                  Nenhum item nesta categoria
-                </p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+                <div className="text-right">
+                  <p className="font-semibold text-lg text-orange-500">€ {Number(item.price).toFixed(2)}</p>
+                  <p className="text-xs text-gray-500">~{item.prepTime} min</p>
+                </div>
+                <div className="flex gap-1">
+                  <button
+                    onClick={() => setEditingItem(item)}
+                    className="p-2 text-gray-400 hover:text-white"
+                    data-testid={'button-edit-item-' + item.id}
+                  >
+                    <Edit className="h-4 w-4" />
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (window.confirm('Remover este item?')) {
+                        deleteItemMutation.mutate(item.id);
+                      }
+                    }}
+                    className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded"
+                    data-testid={'button-delete-item-' + item.id}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+            {category.items.length === 0 && (
+              <p className="text-gray-500 text-center py-4">Nenhum item nesta categoria</p>
+            )}
+          </div>
+        </div>
       ))}
 
       {(!menu || menu.length === 0) && (
-        <Card className="bg-slate-800 border-slate-700">
-          <CardContent className="py-12 text-center">
-            <UtensilsCrossed className="w-12 h-12 mx-auto mb-4 text-gray-500" />
-            <p className="text-gray-400 mb-4">Nenhuma categoria cadastrada</p>
-            <Button onClick={() => seedDatabase()} className="bg-orange-500 hover:bg-orange-600">
-              Carregar Dados de Exemplo
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="bg-slate-800 border border-slate-700 rounded-2xl p-12 text-center">
+          <UtensilsCrossed className="w-12 h-12 mx-auto mb-4 text-gray-500" />
+          <p className="text-gray-400 mb-4">Nenhuma categoria cadastrada</p>
+          <button
+            onClick={async () => {
+              await apiRequest('POST', '/api/admin/seed');
+              queryClient.invalidateQueries();
+            }}
+            className="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg"
+          >
+            Carregar Dados de Exemplo
+          </button>
+        </div>
+      )}
+
+      {showAddCategory && (
+        <CategoryDialog
+          onClose={() => setShowAddCategory(false)}
+          onSubmit={(data) => createCategoryMutation.mutate(data)}
+          isPending={createCategoryMutation.isPending}
+        />
+      )}
+
+      {showAddItem && menu && (
+        <ItemDialog
+          categories={menu}
+          onClose={() => setShowAddItem(false)}
+          onSubmit={(data) => createItemMutation.mutate(data)}
+          isPending={createItemMutation.isPending}
+        />
+      )}
+
+      {editingItem && menu && (
+        <ItemDialog
+          categories={menu}
+          initialData={editingItem}
+          onClose={() => setEditingItem(null)}
+          onSubmit={(data) => updateItemMutation.mutate({ id: editingItem.id, data })}
+          isPending={updateItemMutation.isPending}
+        />
       )}
     </div>
   );
 }
 
-function ItemForm({ categories, initialData, onSubmit, isPending }) {
+function CategoryDialog({ onClose, onSubmit, isPending }) {
+  const [form, setForm] = useState({ name: '', slug: '', image: '' });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSubmit(form);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
+      <div className="relative bg-slate-800 rounded-2xl border border-slate-700 p-6 max-w-md w-full mx-4 z-10">
+        <h3 className="text-xl font-bold text-white mb-4">Nova Categoria</h3>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Nome da Categoria</label>
+            <input
+              value={form.name}
+              onChange={(e) => setForm({
+                ...form,
+                name: e.target.value,
+                slug: e.target.value.toLowerCase().replace(/\s+/g, '-'),
+              })}
+              placeholder="Ex: Sobremesas"
+              required
+              data-testid="input-category-name"
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Slug (URL)</label>
+            <input
+              value={form.slug}
+              onChange={(e) => setForm({ ...form, slug: e.target.value })}
+              placeholder="ex: sobremesas"
+              required
+              data-testid="input-category-slug"
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">URL da Imagem (opcional)</label>
+            <input
+              value={form.image}
+              onChange={(e) => setForm({ ...form, image: e.target.value })}
+              placeholder="https://..."
+              data-testid="input-category-image"
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            />
+          </div>
+          <div className="flex gap-3">
+            <button type="button" onClick={onClose} className="flex-1 py-3 border border-slate-600 text-gray-300 rounded-lg">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="flex-1 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold flex items-center justify-center gap-2"
+              disabled={isPending}
+              data-testid="button-save-category"
+            >
+              <Save className="h-4 w-4" />
+              {isPending ? 'Salvando...' : 'Criar'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function ItemDialog({ categories, initialData, onClose, onSubmit, isPending }) {
   const [form, setForm] = useState({
-    categoryId: initialData?.categoryId || categories[0]?.id || '',
+    categoryId: initialData?.categoryId || (categories[0] ? categories[0].id : ''),
     name: initialData?.name || '',
     description: initialData?.description || '',
     price: initialData?.price || '',
     image: initialData?.image || '',
     allergens: initialData?.allergens || '',
     prepTime: initialData?.prepTime || 15,
-    available: initialData?.available ?? true,
+    available: initialData?.available !== false,
   });
 
   const handleSubmit = (e) => {
@@ -419,181 +440,135 @@ function ItemForm({ categories, initialData, onSubmit, isPending }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label className="text-gray-300">Categoria</Label>
-          <Select
-            value={form.categoryId}
-            onValueChange={(v) => setForm({ ...form, categoryId: v })}
-          >
-            <SelectTrigger data-testid="select-category" className="bg-slate-900 border-slate-600 text-white">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="bg-slate-800 border-slate-700">
-              {categories.map((cat) => (
-                <SelectItem key={cat.id} value={cat.id} className="text-white hover:bg-slate-700">
-                  {cat.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Label className="text-gray-300">Nome</Label>
-          <Input
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            placeholder="Nome do prato"
-            required
-            data-testid="input-item-name"
-            className="bg-slate-900 border-slate-600 text-white"
-          />
-        </div>
-      </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
+      <div className="relative bg-slate-800 rounded-2xl border border-slate-700 p-6 max-w-2xl w-full mx-4 z-10 max-h-[90vh] overflow-y-auto">
+        <h3 className="text-xl font-bold text-white mb-4">{initialData ? 'Editar Item' : 'Novo Item'}</h3>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-gray-300 text-sm">Categoria</label>
+              <select
+                value={form.categoryId}
+                onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+                data-testid="select-category"
+                className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              >
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>{cat.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <label className="text-gray-300 text-sm">Nome</label>
+              <input
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="Nome do prato"
+                required
+                data-testid="input-item-name"
+                className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              />
+            </div>
+          </div>
 
-      <div className="space-y-2">
-        <Label className="text-gray-300">Descrição</Label>
-        <Textarea
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-          placeholder="Descrição do prato"
-          required
-          data-testid="input-item-description"
-          className="bg-slate-900 border-slate-600 text-white"
-        />
-      </div>
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Descrição</label>
+            <textarea
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              placeholder="Descrição do prato"
+              required
+              rows={3}
+              data-testid="input-item-description"
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white resize-none"
+            />
+          </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label className="text-gray-300">Preço (€)</Label>
-          <Input
-            type="number"
-            step="0.01"
-            value={form.price}
-            onChange={(e) => setForm({ ...form, price: e.target.value })}
-            placeholder="0.00"
-            required
-            data-testid="input-item-price"
-            className="bg-slate-900 border-slate-600 text-white"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label className="text-gray-300">Tempo de Preparo (min)</Label>
-          <Input
-            type="number"
-            value={form.prepTime}
-            onChange={(e) => setForm({ ...form, prepTime: Number(e.target.value) })}
-            placeholder="15"
-            data-testid="input-item-preptime"
-            className="bg-slate-900 border-slate-600 text-white"
-          />
-        </div>
-      </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-gray-300 text-sm">Preço (€)</label>
+              <input
+                type="number"
+                step="0.01"
+                value={form.price}
+                onChange={(e) => setForm({ ...form, price: e.target.value })}
+                placeholder="0.00"
+                required
+                data-testid="input-item-price"
+                className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-gray-300 text-sm">Tempo de Preparo (min)</label>
+              <input
+                type="number"
+                value={form.prepTime}
+                onChange={(e) => setForm({ ...form, prepTime: Number(e.target.value) })}
+                placeholder="15"
+                data-testid="input-item-preptime"
+                className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              />
+            </div>
+          </div>
 
-      <div className="space-y-2">
-        <Label className="text-gray-300">URL da Imagem</Label>
-        <Input
-          value={form.image}
-          onChange={(e) => setForm({ ...form, image: e.target.value })}
-          placeholder="https://..."
-          required
-          data-testid="input-item-image"
-          className="bg-slate-900 border-slate-600 text-white"
-        />
-      </div>
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">URL da Imagem</label>
+            <input
+              value={form.image}
+              onChange={(e) => setForm({ ...form, image: e.target.value })}
+              placeholder="https://..."
+              required
+              data-testid="input-item-image"
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            />
+          </div>
 
-      <div className="space-y-2">
-        <Label className="text-gray-300">Alérgenos (separados por vírgula)</Label>
-        <Input
-          value={form.allergens}
-          onChange={(e) => setForm({ ...form, allergens: e.target.value })}
-          placeholder="glúten, lactose, amendoim"
-          data-testid="input-item-allergens"
-          className="bg-slate-900 border-slate-600 text-white"
-        />
-      </div>
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Alérgenos (separados por vírgula)</label>
+            <input
+              value={form.allergens}
+              onChange={(e) => setForm({ ...form, allergens: e.target.value })}
+              placeholder="glúten, lactose, amendoim"
+              data-testid="input-item-allergens"
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            />
+          </div>
 
-      <div className="flex items-center gap-2">
-        <Switch
-          checked={form.available}
-          onCheckedChange={(checked) => setForm({ ...form, available: checked })}
-          data-testid="switch-item-available"
-        />
-        <Label className="text-gray-300">Disponível no cardápio</Label>
-      </div>
+          <div className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              checked={form.available}
+              onChange={(e) => setForm({ ...form, available: e.target.checked })}
+              data-testid="checkbox-item-available"
+              className="w-5 h-5 rounded border-slate-600 bg-slate-900 text-orange-500"
+            />
+            <label className="text-gray-300">Disponível no cardápio</label>
+          </div>
 
-      <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600" disabled={isPending} data-testid="button-save-item">
-        <Save className="h-4 w-4 mr-2" />
-        {isPending ? 'Salvando...' : 'Salvar'}
-      </Button>
-    </form>
-  );
-}
-
-function CategoryForm({ onSubmit, isPending }) {
-  const [form, setForm] = useState({
-    name: '',
-    slug: '',
-    image: '',
-  });
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onSubmit(form);
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-2">
-        <Label className="text-gray-300">Nome da Categoria</Label>
-        <Input
-          value={form.name}
-          onChange={(e) =>
-            setForm({
-              ...form,
-              name: e.target.value,
-              slug: e.target.value.toLowerCase().replace(/\s+/g, '-'),
-            })
-          }
-          placeholder="Ex: Sobremesas"
-          required
-          data-testid="input-category-name"
-          className="bg-slate-900 border-slate-600 text-white"
-        />
+          <div className="flex gap-3 pt-4">
+            <button type="button" onClick={onClose} className="flex-1 py-3 border border-slate-600 text-gray-300 rounded-lg">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="flex-1 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold flex items-center justify-center gap-2"
+              disabled={isPending}
+              data-testid="button-save-item"
+            >
+              <Save className="h-4 w-4" />
+              {isPending ? 'Salvando...' : 'Salvar'}
+            </button>
+          </div>
+        </form>
       </div>
-      <div className="space-y-2">
-        <Label className="text-gray-300">Slug (URL)</Label>
-        <Input
-          value={form.slug}
-          onChange={(e) => setForm({ ...form, slug: e.target.value })}
-          placeholder="ex: sobremesas"
-          required
-          data-testid="input-category-slug"
-          className="bg-slate-900 border-slate-600 text-white"
-        />
-      </div>
-      <div className="space-y-2">
-        <Label className="text-gray-300">URL da Imagem (opcional)</Label>
-        <Input
-          value={form.image}
-          onChange={(e) => setForm({ ...form, image: e.target.value })}
-          placeholder="https://..."
-          data-testid="input-category-image"
-          className="bg-slate-900 border-slate-600 text-white"
-        />
-      </div>
-      <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600" disabled={isPending} data-testid="button-save-category">
-        <Save className="h-4 w-4 mr-2" />
-        {isPending ? 'Salvando...' : 'Criar Categoria'}
-      </Button>
-    </form>
+    </div>
   );
 }
 
 function TablesManagement() {
   const { toast } = useToast();
-  const [isAdding, setIsAdding] = useState(false);
+  const [showAdd, setShowAdd] = useState(false);
   const [editingTable, setEditingTable] = useState(null);
 
   const { data: tables, isLoading } = useQuery({
@@ -607,8 +582,8 @@ function TablesManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/tables'] });
-      setIsAdding(false);
-      toast({ title: 'Mesa criada com sucesso!' });
+      setShowAdd(false);
+      toast({ title: 'Mesa criada!' });
     },
     onError: () => {
       toast({ variant: 'destructive', title: 'Erro ao criar mesa' });
@@ -616,8 +591,8 @@ function TablesManagement() {
   });
 
   const updateTableMutation = useMutation({
-    mutationFn: async ({ tableNumber, ...data }) => {
-      const res = await apiRequest('PATCH', `/api/tables/${tableNumber}`, data);
+    mutationFn: async (params) => {
+      const res = await apiRequest('PATCH', '/api/tables/' + params.tableNumber, params.data);
       return res.json();
     },
     onSuccess: () => {
@@ -629,7 +604,7 @@ function TablesManagement() {
 
   const deleteTableMutation = useMutation({
     mutationFn: async (tableNumber) => {
-      await apiRequest('DELETE', `/api/tables/${tableNumber}`);
+      await apiRequest('DELETE', '/api/tables/' + tableNumber);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/tables'] });
@@ -637,132 +612,107 @@ function TablesManagement() {
     },
   });
 
-  const shapeLabels = {
-    square: { label: 'Quadrada', icon: <Square className="h-4 w-4" /> },
-    round: { label: 'Redonda', icon: <Circle className="h-4 w-4" /> },
-    rectangular: { label: 'Retangular', icon: <RectangleHorizontal className="h-4 w-4" /> },
-  };
-
   if (isLoading) {
     return <div className="text-center py-8 text-gray-400">Carregando mesas...</div>;
   }
+
+  const tablesList = tables || [];
 
   return (
     <div className="space-y-6">
       <div className="mb-6">
         <h2 className="text-2xl font-bold mb-2 text-white">Mesas</h2>
-        <p className="text-gray-400">Configure as mesas do restaurante com número, nome, lugares e formato visual.</p>
+        <p className="text-gray-400">Configure as mesas do restaurante.</p>
       </div>
+
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-white">Mesas Cadastradas</h3>
-        <Dialog open={isAdding} onOpenChange={setIsAdding}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-add-table" className="bg-orange-500 hover:bg-orange-600">
-              <Plus className="h-4 w-4 mr-2" />
-              Nova Mesa
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="bg-slate-800 border-slate-700 text-white">
-            <DialogHeader>
-              <DialogTitle>Adicionar Nova Mesa</DialogTitle>
-            </DialogHeader>
-            <TableForm
-              onSubmit={(data) => createTableMutation.mutate(data)}
-              isPending={createTableMutation.isPending}
-            />
-          </DialogContent>
-        </Dialog>
+        <button
+          onClick={() => setShowAdd(true)}
+          className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg flex items-center gap-2"
+          data-testid="button-add-table"
+        >
+          <Plus className="h-4 w-4" />
+          Nova Mesa
+        </button>
       </div>
 
-      <Card className="bg-slate-800 border-slate-700">
-        <CardHeader>
-          <CardTitle className="text-white">Mesas do Restaurante</CardTitle>
-          <CardDescription className="text-gray-400">
-            Configure a quantidade de lugares e formato de cada mesa
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {tables?.map((table) => (
-              <div
-                key={table.id}
-                className="flex items-center gap-4 p-4 bg-slate-900/50 rounded-lg border border-slate-700"
-                data-testid={`table-card-${table.tableNumber}`}
-              >
-                <div className={`flex items-center justify-center w-16 h-16 bg-slate-800 rounded-lg border-2 border-slate-600
-                  ${table.shape === 'round' ? 'rounded-full' : ''}
-                  ${table.shape === 'rectangular' ? 'w-24' : ''}
-                `}>
-                  <span className="text-2xl font-bold text-white">{table.tableNumber}</span>
+      <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {tablesList.map((table) => (
+            <div
+              key={table.id}
+              className="flex items-center gap-4 p-4 bg-slate-900/50 rounded-lg border border-slate-700"
+              data-testid={'table-card-' + table.tableNumber}
+            >
+              <div className={`flex items-center justify-center w-16 h-16 bg-slate-800 rounded-lg border-2 border-slate-600 ${table.shape === 'round' ? 'rounded-full' : ''}`}>
+                <span className="text-2xl font-bold text-white">{table.tableNumber}</span>
+              </div>
+              <div className="flex-1">
+                <h4 className="font-medium text-white">{table.name}</h4>
+                <div className="flex items-center gap-2 text-sm text-gray-400">
+                  <Users className="h-3 w-3" />
+                  {table.seats} lugares
                 </div>
-                <div className="flex-1">
-                  <h4 className="font-medium text-white">{table.name}</h4>
-                  <div className="flex items-center gap-2 text-sm text-gray-400">
-                    <Users className="h-3 w-3" />
-                    {table.seats} lugares
-                  </div>
-                  <div className="flex items-center gap-1 text-sm text-gray-400">
-                    {shapeLabels[table.shape || 'square']?.icon}
-                    {shapeLabels[table.shape || 'square']?.label}
-                  </div>
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Dialog open={editingTable?.id === table.id} onOpenChange={(open) => !open && setEditingTable(null)}>
-                    <DialogTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setEditingTable(table)}
-                        data-testid={`button-edit-table-${table.tableNumber}`}
-                        className="text-gray-400 hover:text-white"
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="bg-slate-800 border-slate-700 text-white">
-                      <DialogHeader>
-                        <DialogTitle>Editar Mesa {table.tableNumber}</DialogTitle>
-                      </DialogHeader>
-                      <TableForm
-                        initialData={table}
-                        onSubmit={(data) => updateTableMutation.mutate({ ...data, tableNumber: table.tableNumber })}
-                        isPending={updateTableMutation.isPending}
-                        isEditing
-                      />
-                    </DialogContent>
-                  </Dialog>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => {
-                      if (window.confirm('Remover esta mesa?')) {
-                        deleteTableMutation.mutate(table.tableNumber);
-                      }
-                    }}
-                    data-testid={`button-delete-table-${table.tableNumber}`}
-                    className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                <div className="flex items-center gap-1 text-sm text-gray-400">
+                  {table.shape === 'round' ? <Circle className="h-3 w-3" /> : <Square className="h-3 w-3" />}
+                  {table.shape === 'round' ? 'Redonda' : table.shape === 'rectangular' ? 'Retangular' : 'Quadrada'}
                 </div>
               </div>
-            ))}
-          </div>
-
-          {(!tables || tables.length === 0) && (
-            <div className="text-center py-8 text-gray-500">
-              <Grid3X3 className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>Nenhuma mesa cadastrada</p>
-              <p className="text-sm">Clique em "Nova Mesa" para adicionar</p>
+              <div className="flex flex-col gap-2">
+                <button
+                  onClick={() => setEditingTable(table)}
+                  className="p-2 text-gray-400 hover:text-white"
+                  data-testid={'button-edit-table-' + table.tableNumber}
+                >
+                  <Edit className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => {
+                    if (window.confirm('Remover esta mesa?')) {
+                      deleteTableMutation.mutate(table.tableNumber);
+                    }
+                  }}
+                  className="p-2 text-red-400 hover:text-red-300"
+                  data-testid={'button-delete-table-' + table.tableNumber}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
             </div>
-          )}
-        </CardContent>
-      </Card>
+          ))}
+        </div>
+
+        {tablesList.length === 0 && (
+          <div className="text-center py-8 text-gray-500">
+            <Grid3X3 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <p>Nenhuma mesa cadastrada</p>
+          </div>
+        )}
+      </div>
+
+      {showAdd && (
+        <TableDialog
+          onClose={() => setShowAdd(false)}
+          onSubmit={(data) => createTableMutation.mutate(data)}
+          isPending={createTableMutation.isPending}
+        />
+      )}
+
+      {editingTable && (
+        <TableDialog
+          initialData={editingTable}
+          onClose={() => setEditingTable(null)}
+          onSubmit={(data) => updateTableMutation.mutate({ tableNumber: editingTable.tableNumber, data })}
+          isPending={updateTableMutation.isPending}
+          isEditing
+        />
+      )}
     </div>
   );
 }
 
-function TableForm({ initialData, onSubmit, isPending, isEditing = false }) {
+function TableDialog({ initialData, onClose, onSubmit, isPending, isEditing }) {
   const [form, setForm] = useState({
     tableNumber: initialData?.tableNumber || 1,
     name: initialData?.name || '',
@@ -774,89 +724,87 @@ function TableForm({ initialData, onSubmit, isPending, isEditing = false }) {
     e.preventDefault();
     onSubmit({
       tableNumber: form.tableNumber,
-      name: form.name || `Mesa ${form.tableNumber}`,
+      name: form.name || 'Mesa ' + form.tableNumber,
       seats: form.seats,
       shape: form.shape,
     });
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {!isEditing && (
-        <div className="space-y-2">
-          <Label className="text-gray-300">Número da Mesa</Label>
-          <Input
-            type="number"
-            value={form.tableNumber}
-            onChange={(e) => setForm({ ...form, tableNumber: Number(e.target.value) })}
-            min={1}
-            data-testid="input-table-number"
-            className="bg-slate-900 border-slate-600 text-white"
-          />
-        </div>
-      )}
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
+      <div className="relative bg-slate-800 rounded-2xl border border-slate-700 p-6 max-w-md w-full mx-4 z-10">
+        <h3 className="text-xl font-bold text-white mb-4">{isEditing ? 'Editar Mesa' : 'Nova Mesa'}</h3>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {!isEditing && (
+            <div className="space-y-2">
+              <label className="text-gray-300 text-sm">Número da Mesa</label>
+              <input
+                type="number"
+                value={form.tableNumber}
+                onChange={(e) => setForm({ ...form, tableNumber: Number(e.target.value) })}
+                min={1}
+                data-testid="input-table-number"
+                className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              />
+            </div>
+          )}
 
-      <div className="space-y-2">
-        <Label className="text-gray-300">Nome (opcional)</Label>
-        <Input
-          value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          placeholder={`Mesa ${form.tableNumber}`}
-          data-testid="input-table-name"
-          className="bg-slate-900 border-slate-600 text-white"
-        />
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Nome (opcional)</label>
+            <input
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder={'Mesa ' + form.tableNumber}
+              data-testid="input-table-name"
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Número de Lugares</label>
+            <input
+              type="number"
+              value={form.seats}
+              onChange={(e) => setForm({ ...form, seats: Number(e.target.value) })}
+              min={1}
+              max={20}
+              data-testid="input-table-seats"
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Formato da Mesa</label>
+            <select
+              value={form.shape}
+              onChange={(e) => setForm({ ...form, shape: e.target.value })}
+              data-testid="select-table-shape"
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            >
+              <option value="square">Quadrada</option>
+              <option value="round">Redonda</option>
+              <option value="rectangular">Retangular</option>
+            </select>
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <button type="button" onClick={onClose} className="flex-1 py-3 border border-slate-600 text-gray-300 rounded-lg">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="flex-1 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold flex items-center justify-center gap-2"
+              disabled={isPending}
+              data-testid="button-save-table"
+            >
+              <Save className="h-4 w-4" />
+              {isPending ? 'Salvando...' : 'Salvar'}
+            </button>
+          </div>
+        </form>
       </div>
-
-      <div className="space-y-2">
-        <Label className="text-gray-300">Número de Lugares</Label>
-        <Input
-          type="number"
-          value={form.seats}
-          onChange={(e) => setForm({ ...form, seats: Number(e.target.value) })}
-          min={1}
-          max={20}
-          data-testid="input-table-seats"
-          className="bg-slate-900 border-slate-600 text-white"
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Label className="text-gray-300">Formato da Mesa</Label>
-        <Select
-          value={form.shape}
-          onValueChange={(v) => setForm({ ...form, shape: v })}
-        >
-          <SelectTrigger data-testid="select-table-shape" className="bg-slate-900 border-slate-600 text-white">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="bg-slate-800 border-slate-700">
-            <SelectItem value="square" className="text-white hover:bg-slate-700">
-              <div className="flex items-center gap-2">
-                <Square className="h-4 w-4" />
-                Quadrada
-              </div>
-            </SelectItem>
-            <SelectItem value="round" className="text-white hover:bg-slate-700">
-              <div className="flex items-center gap-2">
-                <Circle className="h-4 w-4" />
-                Redonda
-              </div>
-            </SelectItem>
-            <SelectItem value="rectangular" className="text-white hover:bg-slate-700">
-              <div className="flex items-center gap-2">
-                <RectangleHorizontal className="h-4 w-4" />
-                Retangular
-              </div>
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600" disabled={isPending} data-testid="button-save-table">
-        <Save className="h-4 w-4 mr-2" />
-        {isPending ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Criar Mesa'}
-      </Button>
-    </form>
+    </div>
   );
 }
 
@@ -867,15 +815,13 @@ function SettingsManagement() {
     queryKey: ['/api/settings'],
   });
 
-  const settingsMap = new Map(settings?.map((s) => [s.key, s.value]) || []);
-
   const [form, setForm] = useState({
-    restaurantName: settingsMap.get('restaurantName') || 'Restaurante NGK',
-    primaryColor: settingsMap.get('primaryColor') || '#f97316',
-    secondaryColor: settingsMap.get('secondaryColor') || '#ea580c',
-    backgroundImage: settingsMap.get('backgroundImage') || '',
-    logoUrl: settingsMap.get('logoUrl') || '',
-    theme: settingsMap.get('theme') || 'warm',
+    restaurantName: '',
+    primaryColor: '#f97316',
+    secondaryColor: '#ea580c',
+    backgroundImage: '',
+    logoUrl: '',
+    theme: 'warm',
   });
 
   useEffect(() => {
@@ -899,7 +845,7 @@ function SettingsManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
-      toast({ title: 'Configurações salvas com sucesso!' });
+      toast({ title: 'Configurações salvas!' });
     },
   });
 
@@ -923,144 +869,120 @@ function SettingsManagement() {
     <div className="space-y-6">
       <div className="mb-6">
         <h2 className="text-2xl font-bold mb-2 text-white">Aparência</h2>
-        <p className="text-gray-400">Personalize as cores, tema e imagens do seu restaurante.</p>
+        <p className="text-gray-400">Personalize as cores e tema do restaurante.</p>
       </div>
 
-      <Card className="bg-slate-800 border-slate-700">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-white">
-            <Palette className="h-5 w-5" />
-            Identidade Visual
-          </CardTitle>
-          <CardDescription className="text-gray-400">Configure o nome, cores e tema do restaurante</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="space-y-2">
-            <Label className="text-gray-300">Nome do Restaurante</Label>
-            <Input
-              value={form.restaurantName}
-              onChange={(e) => setForm({ ...form, restaurantName: e.target.value })}
-              placeholder="Nome do seu restaurante"
-              data-testid="input-restaurant-name"
-              className="bg-slate-900 border-slate-600 text-white"
-            />
-          </div>
+      <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-6">
+        <div className="space-y-2">
+          <label className="text-gray-300 text-sm">Nome do Restaurante</label>
+          <input
+            value={form.restaurantName}
+            onChange={(e) => setForm({ ...form, restaurantName: e.target.value })}
+            placeholder="Nome do restaurante"
+            data-testid="input-restaurant-name"
+            className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+          />
+        </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label className="text-gray-300">Cor Primária</Label>
-              <div className="flex gap-2">
-                <Input
-                  type="color"
-                  value={form.primaryColor}
-                  onChange={(e) => setForm({ ...form, primaryColor: e.target.value })}
-                  className="w-12 h-10 p-1 bg-slate-900 border-slate-600"
-                  data-testid="input-primary-color"
-                />
-                <Input
-                  value={form.primaryColor}
-                  onChange={(e) => setForm({ ...form, primaryColor: e.target.value })}
-                  placeholder="#f97316"
-                  className="bg-slate-900 border-slate-600 text-white"
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-gray-300">Cor Secundária</Label>
-              <div className="flex gap-2">
-                <Input
-                  type="color"
-                  value={form.secondaryColor}
-                  onChange={(e) => setForm({ ...form, secondaryColor: e.target.value })}
-                  className="w-12 h-10 p-1 bg-slate-900 border-slate-600"
-                  data-testid="input-secondary-color"
-                />
-                <Input
-                  value={form.secondaryColor}
-                  onChange={(e) => setForm({ ...form, secondaryColor: e.target.value })}
-                  placeholder="#ea580c"
-                  className="bg-slate-900 border-slate-600 text-white"
-                />
-              </div>
-            </div>
-          </div>
-
+        <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label className="text-gray-300">Tema</Label>
-            <Select value={form.theme} onValueChange={(v) => setForm({ ...form, theme: v })}>
-              <SelectTrigger data-testid="select-theme" className="bg-slate-900 border-slate-600 text-white">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="bg-slate-800 border-slate-700">
-                <SelectItem value="warm" className="text-white hover:bg-slate-700">Quente (Laranja/Vermelho)</SelectItem>
-                <SelectItem value="cool" className="text-white hover:bg-slate-700">Frio (Azul/Verde)</SelectItem>
-                <SelectItem value="elegant" className="text-white hover:bg-slate-700">Elegante (Preto/Dourado)</SelectItem>
-                <SelectItem value="natural" className="text-white hover:bg-slate-700">Natural (Verde/Marrom)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="bg-slate-800 border-slate-700">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-white">
-            <Image className="h-5 w-5" />
-            Imagens
-          </CardTitle>
-          <CardDescription className="text-gray-400">Adicione logo e imagem de fundo para personalizar a experiência</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label className="text-gray-300">URL do Logo</Label>
-            <Input
-              value={form.logoUrl}
-              onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
-              placeholder="https://..."
-              data-testid="input-logo-url"
-              className="bg-slate-900 border-slate-600 text-white"
-            />
-            {form.logoUrl && (
-              <img src={form.logoUrl} alt="Logo preview" className="h-16 object-contain mt-2" />
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label className="text-gray-300">Imagem de Fundo (Welcome)</Label>
-            <Input
-              value={form.backgroundImage}
-              onChange={(e) => setForm({ ...form, backgroundImage: e.target.value })}
-              placeholder="https://..."
-              data-testid="input-background-url"
-              className="bg-slate-900 border-slate-600 text-white"
-            />
-            {form.backgroundImage && (
-              <img
-                src={form.backgroundImage}
-                alt="Background preview"
-                className="h-24 w-full object-cover rounded-md mt-2"
+            <label className="text-gray-300 text-sm">Cor Primária</label>
+            <div className="flex gap-2">
+              <input
+                type="color"
+                value={form.primaryColor}
+                onChange={(e) => setForm({ ...form, primaryColor: e.target.value })}
+                className="w-12 h-10 p-1 bg-slate-900 border border-slate-600 rounded"
+                data-testid="input-primary-color"
               />
-            )}
+              <input
+                value={form.primaryColor}
+                onChange={(e) => setForm({ ...form, primaryColor: e.target.value })}
+                placeholder="#f97316"
+                className="flex-1 px-4 py-2 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              />
+            </div>
           </div>
-        </CardContent>
-      </Card>
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Cor Secundária</label>
+            <div className="flex gap-2">
+              <input
+                type="color"
+                value={form.secondaryColor}
+                onChange={(e) => setForm({ ...form, secondaryColor: e.target.value })}
+                className="w-12 h-10 p-1 bg-slate-900 border border-slate-600 rounded"
+                data-testid="input-secondary-color"
+              />
+              <input
+                value={form.secondaryColor}
+                onChange={(e) => setForm({ ...form, secondaryColor: e.target.value })}
+                placeholder="#ea580c"
+                className="flex-1 px-4 py-2 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              />
+            </div>
+          </div>
+        </div>
 
-      <Button
+        <div className="space-y-2">
+          <label className="text-gray-300 text-sm">Tema</label>
+          <select
+            value={form.theme}
+            onChange={(e) => setForm({ ...form, theme: e.target.value })}
+            data-testid="select-theme"
+            className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+          >
+            <option value="warm">Quente (Laranja/Vermelho)</option>
+            <option value="cool">Frio (Azul/Verde)</option>
+            <option value="elegant">Elegante (Preto/Dourado)</option>
+            <option value="natural">Natural (Verde/Marrom)</option>
+          </select>
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-gray-300 text-sm">URL do Logo</label>
+          <input
+            value={form.logoUrl}
+            onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
+            placeholder="https://..."
+            data-testid="input-logo-url"
+            className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+          />
+          {form.logoUrl && (
+            <img src={form.logoUrl} alt="Logo preview" className="h-16 object-contain mt-2" />
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-gray-300 text-sm">Imagem de Fundo (Welcome)</label>
+          <input
+            value={form.backgroundImage}
+            onChange={(e) => setForm({ ...form, backgroundImage: e.target.value })}
+            placeholder="https://..."
+            data-testid="input-background-url"
+            className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+          />
+          {form.backgroundImage && (
+            <img src={form.backgroundImage} alt="Background preview" className="h-24 w-full object-cover rounded-md mt-2" />
+          )}
+        </div>
+      </div>
+
+      <button
         onClick={handleSave}
-        className="w-full bg-orange-500 hover:bg-orange-600"
+        className="w-full py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold flex items-center justify-center gap-2"
         disabled={updateSettingsMutation.isPending}
         data-testid="button-save-settings"
       >
-        <Save className="h-4 w-4 mr-2" />
+        <Save className="h-4 w-4" />
         {updateSettingsMutation.isPending ? 'Salvando...' : 'Salvar Configurações'}
-      </Button>
+      </button>
     </div>
   );
 }
 
 function DeviceManagement() {
   const { toast } = useToast();
-  const [isAdding, setIsAdding] = useState(false);
+  const [showAdd, setShowAdd] = useState(false);
 
   const { data: devices, isLoading } = useQuery({
     queryKey: ['/api/devices'],
@@ -1077,25 +999,14 @@ function DeviceManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
-      setIsAdding(false);
-      toast({ title: 'Dispositivo registrado com sucesso!' });
-    },
-  });
-
-  const updateDeviceMutation = useMutation({
-    mutationFn: async ({ deviceId, ...data }) => {
-      const res = await apiRequest('PATCH', `/api/devices/${deviceId}`, data);
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
-      toast({ title: 'Dispositivo atualizado!' });
+      setShowAdd(false);
+      toast({ title: 'Dispositivo registrado!' });
     },
   });
 
   const deleteDeviceMutation = useMutation({
     mutationFn: async (deviceId) => {
-      await apiRequest('DELETE', `/api/devices/${deviceId}`);
+      await apiRequest('DELETE', '/api/devices/' + deviceId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
@@ -1103,135 +1014,95 @@ function DeviceManagement() {
     },
   });
 
-  const deviceTypeLabels = {
-    table: { label: 'Mesa', icon: <UtensilsCrossed className="h-4 w-4" /> },
-    kitchen: { label: 'Cozinha', icon: <ChefHat className="h-4 w-4" /> },
-    cashier: { label: 'Caixa', icon: <Wallet className="h-4 w-4" /> },
-    reception: { label: 'Recepção', icon: <Users className="h-4 w-4" /> },
-  };
-
   if (isLoading) {
     return <div className="text-center py-8 text-gray-400">Carregando dispositivos...</div>;
   }
+
+  const devicesList = devices || [];
+  const tablesList = tables || [];
+
+  const deviceTypeLabels = {
+    table: 'Mesa',
+    kitchen: 'Cozinha',
+    cashier: 'Caixa',
+    reception: 'Recepção',
+  };
 
   return (
     <div className="space-y-6">
       <div className="mb-6">
         <h2 className="text-2xl font-bold mb-2 text-white">Dispositivos</h2>
-        <p className="text-gray-400">Configure tablets para mesas, cozinha, caixa e recepção. Copie o ID do tablet e adicione-o aqui.</p>
-      </div>
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-white">Tablets Cadastrados</h3>
-        <Dialog open={isAdding} onOpenChange={setIsAdding}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-add-device" className="bg-orange-500 hover:bg-orange-600">
-              <Plus className="h-4 w-4 mr-2" />
-              Registrar Dispositivo
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="bg-slate-800 border-slate-700 text-white">
-            <DialogHeader>
-              <DialogTitle>Registrar Novo Dispositivo</DialogTitle>
-            </DialogHeader>
-            <DeviceForm
-              tables={tables || []}
-              onSubmit={(data) => createDeviceMutation.mutate(data)}
-              isPending={createDeviceMutation.isPending}
-            />
-          </DialogContent>
-        </Dialog>
+        <p className="text-gray-400">Configure tablets para mesas, cozinha, caixa e recepção.</p>
       </div>
 
-      <Card className="bg-slate-800 border-slate-700">
-        <CardHeader>
-          <CardTitle className="text-white">Dispositivos Cadastrados</CardTitle>
-          <CardDescription className="text-gray-400">
-            Configure qual função cada tablet exerce no restaurante
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {devices?.map((device) => (
-              <div
-                key={device.id}
-                className="flex items-center gap-4 p-4 bg-slate-900/50 rounded-lg"
-              >
-                <div className="flex items-center justify-center w-10 h-10 bg-slate-800 rounded-full text-orange-500">
-                  {deviceTypeLabels[device.deviceType]?.icon}
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-medium text-white">
-                      {device.name || `Dispositivo ${device.deviceId.slice(0, 8)}`}
-                    </h4>
-                    <Badge variant={device.isActive ? 'default' : 'secondary'} className={device.isActive ? 'bg-green-500' : 'bg-slate-600'}>
-                      {device.isActive ? 'Ativo' : 'Inativo'}
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-gray-400">
-                    Tipo: {deviceTypeLabels[device.deviceType]?.label}
-                    {device.deviceType === 'table' && device.tableNumber && (
-                      <> | Mesa {device.tableNumber}</>
-                    )}
-                  </p>
-                  <p className="text-xs text-gray-500 font-mono">
-                    ID: {device.deviceId}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {device.deviceType === 'table' && (
-                    <Select
-                      value={String(device.tableNumber || '')}
-                      onValueChange={(v) =>
-                        updateDeviceMutation.mutate({
-                          deviceId: device.deviceId,
-                          tableNumber: Number(v),
-                        })
-                      }
-                    >
-                      <SelectTrigger className="w-32 bg-slate-900 border-slate-600 text-white" data-testid={`select-table-${device.deviceId}`}>
-                        <SelectValue placeholder="Mesa" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-slate-800 border-slate-700">
-                        {tables?.map((t) => (
-                          <SelectItem key={t.tableNumber} value={String(t.tableNumber)} className="text-white hover:bg-slate-700">
-                            Mesa {t.tableNumber}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => {
-                      if (window.confirm('Remover este dispositivo?')) {
-                        deleteDeviceMutation.mutate(device.deviceId);
-                      }
-                    }}
-                    data-testid={`button-delete-device-${device.deviceId}`}
-                    className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-semibold text-white">Tablets Cadastrados</h3>
+        <button
+          onClick={() => setShowAdd(true)}
+          className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg flex items-center gap-2"
+          data-testid="button-add-device"
+        >
+          <Plus className="h-4 w-4" />
+          Registrar Dispositivo
+        </button>
+      </div>
+
+      <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+        <div className="space-y-3">
+          {devicesList.map((device) => (
+            <div key={device.id} className="flex items-center gap-4 p-4 bg-slate-900/50 rounded-lg">
+              <div className="flex items-center justify-center w-10 h-10 bg-slate-800 rounded-full text-orange-500">
+                <Tablet className="h-5 w-5" />
               </div>
-            ))}
-            {(!devices || devices.length === 0) && (
-              <p className="text-center text-gray-500 py-8">
-                Nenhum dispositivo cadastrado.
-                <br />
-                Os tablets serão registrados automaticamente quando acessarem o sistema.
-              </p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <h4 className="font-medium text-white">
+                    {device.name || 'Dispositivo ' + device.deviceId.slice(0, 8)}
+                  </h4>
+                  <span className={'px-2 py-0.5 rounded text-xs ' + (device.isActive ? 'bg-green-500' : 'bg-slate-600')}>
+                    {device.isActive ? 'Ativo' : 'Inativo'}
+                  </span>
+                </div>
+                <p className="text-sm text-gray-400">
+                  Tipo: {deviceTypeLabels[device.deviceType]}
+                  {device.deviceType === 'table' && device.tableNumber && ' | Mesa ' + device.tableNumber}
+                </p>
+                <p className="text-xs text-gray-500 font-mono">ID: {device.deviceId}</p>
+              </div>
+              <button
+                onClick={() => {
+                  if (window.confirm('Remover este dispositivo?')) {
+                    deleteDeviceMutation.mutate(device.deviceId);
+                  }
+                }}
+                className="p-2 text-red-400 hover:text-red-300"
+                data-testid={'button-delete-device-' + device.deviceId}
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+          {devicesList.length === 0 && (
+            <p className="text-center text-gray-500 py-8">
+              Nenhum dispositivo cadastrado.
+            </p>
+          )}
+        </div>
+      </div>
+
+      {showAdd && (
+        <DeviceDialog
+          tables={tablesList}
+          onClose={() => setShowAdd(false)}
+          onSubmit={(data) => createDeviceMutation.mutate(data)}
+          isPending={createDeviceMutation.isPending}
+        />
+      )}
     </div>
   );
 }
 
-function DeviceForm({ tables, onSubmit, isPending }) {
+function DeviceDialog({ tables, onClose, onSubmit, isPending }) {
   const [form, setForm] = useState({
     deviceId: '',
     deviceType: 'table',
@@ -1248,77 +1119,84 @@ function DeviceForm({ tables, onSubmit, isPending }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-2">
-        <Label className="text-gray-300">ID do Dispositivo</Label>
-        <Input
-          value={form.deviceId}
-          onChange={(e) => setForm({ ...form, deviceId: e.target.value })}
-          placeholder="Cole o ID do tablet aqui"
-          required
-          data-testid="input-device-id"
-          className="bg-slate-900 border-slate-600 text-white"
-        />
-        <p className="text-xs text-gray-500">
-          O ID aparece na tela inicial do tablet quando ele não está configurado
-        </p>
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
+      <div className="relative bg-slate-800 rounded-2xl border border-slate-700 p-6 max-w-md w-full mx-4 z-10">
+        <h3 className="text-xl font-bold text-white mb-4">Registrar Dispositivo</h3>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">ID do Dispositivo</label>
+            <input
+              value={form.deviceId}
+              onChange={(e) => setForm({ ...form, deviceId: e.target.value })}
+              placeholder="Cole o ID do tablet aqui"
+              required
+              data-testid="input-device-id"
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            />
+            <p className="text-xs text-gray-500">O ID aparece na tela inicial do tablet</p>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Tipo do Dispositivo</label>
+            <select
+              value={form.deviceType}
+              onChange={(e) => setForm({ ...form, deviceType: e.target.value })}
+              data-testid="select-device-type"
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            >
+              <option value="table">Mesa (Pedidos)</option>
+              <option value="kitchen">Cozinha (KDS)</option>
+              <option value="cashier">Caixa (Pagamentos)</option>
+              <option value="reception">Recepção (Check-in)</option>
+            </select>
+          </div>
+
+          {form.deviceType === 'table' && (
+            <div className="space-y-2">
+              <label className="text-gray-300 text-sm">Mesa Associada</label>
+              <select
+                value={form.tableNumber}
+                onChange={(e) => setForm({ ...form, tableNumber: Number(e.target.value) })}
+                data-testid="select-device-table"
+                className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+              >
+                <option value={0}>Selecione a mesa</option>
+                {tables.map((t) => (
+                  <option key={t.tableNumber} value={t.tableNumber}>Mesa {t.tableNumber} - {t.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm">Nome (opcional)</label>
+            <input
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder="Ex: Tablet Mesa Janela"
+              data-testid="input-device-name"
+              className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+            />
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <button type="button" onClick={onClose} className="flex-1 py-3 border border-slate-600 text-gray-300 rounded-lg">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="flex-1 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold flex items-center justify-center gap-2"
+              disabled={isPending}
+              data-testid="button-save-device"
+            >
+              <Save className="h-4 w-4" />
+              {isPending ? 'Salvando...' : 'Registrar'}
+            </button>
+          </div>
+        </form>
       </div>
-
-      <div className="space-y-2">
-        <Label className="text-gray-300">Tipo do Dispositivo</Label>
-        <Select
-          value={form.deviceType}
-          onValueChange={(v) => setForm({ ...form, deviceType: v })}
-        >
-          <SelectTrigger data-testid="select-device-type" className="bg-slate-900 border-slate-600 text-white">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="bg-slate-800 border-slate-700">
-            <SelectItem value="table" className="text-white hover:bg-slate-700">Mesa (Pedidos)</SelectItem>
-            <SelectItem value="kitchen" className="text-white hover:bg-slate-700">Cozinha (KDS)</SelectItem>
-            <SelectItem value="cashier" className="text-white hover:bg-slate-700">Caixa (Pagamentos)</SelectItem>
-            <SelectItem value="reception" className="text-white hover:bg-slate-700">Recepção (Check-in)</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {form.deviceType === 'table' && (
-        <div className="space-y-2">
-          <Label className="text-gray-300">Mesa Associada</Label>
-          <Select
-            value={String(form.tableNumber || '')}
-            onValueChange={(v) => setForm({ ...form, tableNumber: Number(v) })}
-          >
-            <SelectTrigger data-testid="select-device-table" className="bg-slate-900 border-slate-600 text-white">
-              <SelectValue placeholder="Selecione a mesa" />
-            </SelectTrigger>
-            <SelectContent className="bg-slate-800 border-slate-700">
-              {tables.map((t) => (
-                <SelectItem key={t.tableNumber} value={String(t.tableNumber)} className="text-white hover:bg-slate-700">
-                  Mesa {t.tableNumber} - {t.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
-
-      <div className="space-y-2">
-        <Label className="text-gray-300">Nome (opcional)</Label>
-        <Input
-          value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          placeholder="Ex: Tablet Mesa Janela"
-          data-testid="input-device-name"
-          className="bg-slate-900 border-slate-600 text-white"
-        />
-      </div>
-
-      <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600" disabled={isPending} data-testid="button-save-device">
-        <Save className="h-4 w-4 mr-2" />
-        {isPending ? 'Salvando...' : 'Registrar Dispositivo'}
-      </Button>
-    </form>
+    </div>
   );
 }
 
@@ -1328,8 +1206,6 @@ function PaymentsManagement() {
   const { data: settings, isLoading } = useQuery({
     queryKey: ['/api/settings'],
   });
-
-  const settingsMap = new Map(settings?.map((s) => [s.key, s.value]) || []);
 
   const [form, setForm] = useState({
     stripeAccountId: '',
@@ -1382,117 +1258,64 @@ function PaymentsManagement() {
     <div className="space-y-6">
       <div className="mb-6">
         <h2 className="text-2xl font-bold mb-2 text-white">Pagamentos</h2>
-        <p className="text-gray-400">Configure os métodos de pagamento disponíveis para os clientes.</p>
+        <p className="text-gray-400">Configure os métodos de pagamento disponíveis.</p>
       </div>
 
-      <Card className="bg-slate-800 border-slate-700">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-white">
-            <Wallet className="h-5 w-5" />
-            Conta Stripe
-          </CardTitle>
-          <CardDescription className="text-gray-400">
-            Configure a conta Stripe onde os pagamentos serão recebidos
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label className="text-gray-300">ID da Conta Stripe</Label>
-            <Input
-              value={form.stripeAccountId}
-              onChange={(e) => setForm({ ...form, stripeAccountId: e.target.value })}
-              placeholder="acct_xxxxxxxxxxxxxxxx"
-              data-testid="input-stripe-account-id"
-              className="bg-slate-900 border-slate-600 text-white"
-            />
-            <p className="text-sm text-gray-500">
-              O ID da conta Stripe conectada para receber pagamentos.
-              Deixe vazio para usar a conta principal.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-4">
+        <h3 className="text-lg font-bold text-white flex items-center gap-2">
+          <Wallet className="h-5 w-5" />
+          Conta Stripe
+        </h3>
+        <div className="space-y-2">
+          <label className="text-gray-300 text-sm">ID da Conta Stripe</label>
+          <input
+            value={form.stripeAccountId}
+            onChange={(e) => setForm({ ...form, stripeAccountId: e.target.value })}
+            placeholder="acct_xxxxxxxxxxxxxxxx"
+            data-testid="input-stripe-account-id"
+            className="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg text-white"
+          />
+          <p className="text-sm text-gray-500">Deixe vazio para usar a conta principal.</p>
+        </div>
+      </div>
 
-      <Card className="bg-slate-800 border-slate-700">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-white">
-            <CreditCard className="h-5 w-5" />
-            Métodos de Pagamento
-          </CardTitle>
-          <CardDescription className="text-gray-400">
-            Ative ou desative os métodos de pagamento disponíveis
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
+      <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-4">
+        <h3 className="text-lg font-bold text-white">Métodos de Pagamento</h3>
+        <p className="text-gray-400 text-sm">Ative ou desative os métodos disponíveis</p>
+
+        {[
+          { key: 'terminalEnabled', label: 'Terminal POS', desc: 'Pagamentos via maquininha' },
+          { key: 'mbwayEnabled', label: 'MB WAY', desc: 'Pagamentos via MB WAY' },
+          { key: 'multibancoEnabled', label: 'Multibanco', desc: 'Referências Multibanco' },
+          { key: 'cashEnabled', label: 'Dinheiro', desc: 'Pagamentos em numerário' },
+        ].map(method => (
+          <div key={method.key} className="flex items-center justify-between py-3 border-b border-slate-700 last:border-0">
             <div>
-              <Label className="text-gray-300">Terminal POS</Label>
-              <p className="text-sm text-gray-500">Pagamentos via maquininha</p>
+              <label className="text-gray-300">{method.label}</label>
+              <p className="text-sm text-gray-500">{method.desc}</p>
             </div>
-            <Switch
-              checked={form.terminalEnabled}
-              onCheckedChange={(checked) => setForm({ ...form, terminalEnabled: checked })}
-              data-testid="switch-terminal-enabled"
+            <input
+              type="checkbox"
+              checked={form[method.key]}
+              onChange={(e) => setForm({ ...form, [method.key]: e.target.checked })}
+              data-testid={'switch-' + method.key.replace('Enabled', '-enabled')}
+              className="w-5 h-5 rounded border-slate-600 bg-slate-900 text-orange-500"
             />
           </div>
+        ))}
+      </div>
 
-          <div className="flex items-center justify-between">
-            <div>
-              <Label className="text-gray-300">MB WAY</Label>
-              <p className="text-sm text-gray-500">Pagamentos via MB WAY</p>
-            </div>
-            <Switch
-              checked={form.mbwayEnabled}
-              onCheckedChange={(checked) => setForm({ ...form, mbwayEnabled: checked })}
-              data-testid="switch-mbway-enabled"
-            />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div>
-              <Label className="text-gray-300">Multibanco</Label>
-              <p className="text-sm text-gray-500">Referências Multibanco</p>
-            </div>
-            <Switch
-              checked={form.multibancoEnabled}
-              onCheckedChange={(checked) => setForm({ ...form, multibancoEnabled: checked })}
-              data-testid="switch-multibanco-enabled"
-            />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div>
-              <Label className="text-gray-300">Dinheiro</Label>
-              <p className="text-sm text-gray-500">Pagamentos em numerário</p>
-            </div>
-            <Switch
-              checked={form.cashEnabled}
-              onCheckedChange={(checked) => setForm({ ...form, cashEnabled: checked })}
-              data-testid="switch-cash-enabled"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      <Button
+      <button
         onClick={handleSave}
-        className="w-full bg-orange-500 hover:bg-orange-600"
+        className="w-full py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold flex items-center justify-center gap-2"
         disabled={updateSettingsMutation.isPending}
         data-testid="button-save-payments"
       >
-        <Save className="h-4 w-4 mr-2" />
+        <Save className="h-4 w-4" />
         {updateSettingsMutation.isPending ? 'Salvando...' : 'Salvar Configurações'}
-      </Button>
+      </button>
     </div>
   );
 }
 
-async function seedDatabase() {
-  try {
-    await apiRequest('POST', '/api/admin/seed');
-    queryClient.invalidateQueries();
-    window.location.reload();
-  } catch (e) {
-    console.error('Seed error:', e);
-  }
-}
+export default Admin;
