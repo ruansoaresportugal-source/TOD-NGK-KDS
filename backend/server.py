@@ -282,6 +282,8 @@ async def create_category(data: CategoryCreate):
     cat = data.dict()
     result = categories_col.insert_one(cat)
     cat["id"] = str(result.inserted_id)
+    if "_id" in cat:
+        del cat["_id"]
     return cat
 
 @app.patch("/api/admin/menu/categories/{id}")
@@ -298,6 +300,8 @@ async def update_category(id: str, data: CategoryCreate):
 
 @app.delete("/api/admin/menu/categories/{id}")
 async def delete_category(id: str):
+    # Also delete all items in this category
+    menu_items_col.delete_many({"categoryId": id})
     categories_col.delete_one({"_id": ObjectId(id)})
     return {"message": "Categoria removida com sucesso"}
 
@@ -307,6 +311,8 @@ async def create_menu_item(data: MenuItemCreate):
     item = data.dict()
     result = menu_items_col.insert_one(item)
     item["id"] = str(result.inserted_id)
+    if "_id" in item:
+        del item["_id"]
     return item
 
 @app.patch("/api/admin/menu/items/{id}")
