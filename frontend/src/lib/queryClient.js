@@ -8,7 +8,6 @@ export async function apiRequest(method, url, data) {
     method,
     headers: data ? { 'Content-Type': 'application/json' } : {},
     body: data ? JSON.stringify(data) : undefined,
-    credentials: 'include',
   });
 
   if (!res.ok) {
@@ -20,9 +19,7 @@ export async function apiRequest(method, url, data) {
 
 export const getQueryFn = ({ on401 }) => async ({ queryKey }) => {
   const url = `${API_BASE}${queryKey[0]}`;
-  const res = await fetch(url, {
-    credentials: 'include',
-  });
+  const res = await fetch(url);
 
   if (on401 === 'returnNull' && res.status === 401) {
     return null;
