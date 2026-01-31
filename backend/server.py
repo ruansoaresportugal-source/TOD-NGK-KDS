@@ -351,7 +351,8 @@ async def create_order(data: OrderCreate):
     
     result = orders_col.insert_one(order)
     order["id"] = str(result.inserted_id)
-    del order["_id"] if "_id" in order else None
+    if "_id" in order:
+        del order["_id"]
     return order
 
 @app.patch("/api/orders/{id}/status")
