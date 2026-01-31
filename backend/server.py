@@ -137,6 +137,45 @@ class AIChatRequest(BaseModel):
 class PaymentRequest(BaseModel):
     paymentMethod: str
 
+# ========== NEW MODELS FOR ENHANCED FEATURES ==========
+
+class WaiterCreate(BaseModel):
+    name: str
+    pin: str
+    isActive: Optional[bool] = True
+
+class WaiterUpdate(BaseModel):
+    name: Optional[str] = None
+    pin: Optional[str] = None
+    isActive: Optional[bool] = None
+
+class ScheduledRestartCreate(BaseModel):
+    scheduledTime: str  # ISO format datetime
+    deviceTypes: Optional[List[str]] = None  # ['kds', 'cashier', 'tables'] or empty for all
+
+class BillSplitRequest(BaseModel):
+    orderId: str
+    splitType: str  # 'equal' or 'by_item'
+    numberOfPeople: int
+    assignments: Optional[List[Dict]] = None  # For by_item: [{"itemIndex": 0, "personIndex": 1}, ...]
+
+class PartialPaymentRequest(BaseModel):
+    orderId: str
+    payments: List[Dict]  # [{"method": "card", "amount": 25.50}, {"method": "cash", "amount": 10.00}]
+
+class ItemReviewCreate(BaseModel):
+    orderId: str
+    menuItemId: str
+    rating: int  # 1-5
+    comment: Optional[str] = None
+
+class StripeTerminalPaymentRequest(BaseModel):
+    tableNumber: int
+    amount: float
+
+class CheckPaymentStatusRequest(BaseModel):
+    sessionId: str
+
 # Helper function to convert MongoDB document
 def serialize_doc(doc):
     if doc is None:
