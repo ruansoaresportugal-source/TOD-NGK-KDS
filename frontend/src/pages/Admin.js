@@ -924,7 +924,7 @@ function SettingsManagement() {
   const { toast } = useToast();
   const [savedFields, setSavedFields] = useState({});
 
-  const { data: settings, isLoading } = useQuery({
+  const { data: settings, isLoading, refetch: refetchSettings } = useQuery({
     queryKey: ['/api/settings'],
   });
 
@@ -981,8 +981,11 @@ function SettingsManagement() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
+      refetchSettings();
       toast({ title: 'Configurações salvas!' });
+    },
+    onError: (error) => {
+      toast({ variant: 'destructive', title: 'Erro ao salvar', description: error.message });
     },
   });
 
