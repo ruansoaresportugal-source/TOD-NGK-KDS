@@ -1,13 +1,14 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from typing import Optional, List
+from pydantic import BaseModel, Field
+from typing import Optional, List, Dict
 from datetime import datetime, timezone
 from bson import ObjectId
 import os
 from dotenv import load_dotenv
 from pymongo import MongoClient
 from emergentintegrations.llm.chat import LlmChat, UserMessage
+from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 import asyncio
 
 load_dotenv()
@@ -35,6 +36,11 @@ reviews_col = db["reviews"]
 settings_col = db["settings"]
 devices_col = db["devices"]
 guest_intake_col = db["guest_intake"]
+waiters_col = db["waiters"]
+scheduled_restarts_col = db["scheduled_restarts"]
+payment_transactions_col = db["payment_transactions"]
+item_reviews_col = db["item_reviews"]
+bill_splits_col = db["bill_splits"]
 
 # Pydantic Models
 class TableCreate(BaseModel):
