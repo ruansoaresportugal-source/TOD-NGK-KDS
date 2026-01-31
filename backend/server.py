@@ -163,7 +163,8 @@ async def create_table(data: TableCreate):
     }
     result = tables_col.insert_one(table)
     table["id"] = str(result.inserted_id)
-    del table["_id"] if "_id" in table else None
+    if "_id" in table:
+        del table["_id"]
     return table
 
 @app.patch("/api/tables/{tableNumber}")
