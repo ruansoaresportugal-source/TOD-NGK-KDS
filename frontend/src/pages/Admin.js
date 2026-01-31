@@ -150,7 +150,7 @@ function MenuManagement() {
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
 
-  const { data: menu, isLoading } = useQuery({
+  const { data: menu, isLoading, refetch: refetchMenu } = useQuery({
     queryKey: ['/api/menu'],
   });
 
@@ -160,9 +160,12 @@ function MenuManagement() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
+      refetchMenu();
       setShowAddItem(false);
       toast({ title: 'Item criado com sucesso!' });
+    },
+    onError: (error) => {
+      toast({ variant: 'destructive', title: 'Erro', description: error.message || 'Falha ao criar item' });
     },
   });
 
@@ -172,9 +175,12 @@ function MenuManagement() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
+      refetchMenu();
       setEditingItem(null);
       toast({ title: 'Item atualizado!' });
+    },
+    onError: (error) => {
+      toast({ variant: 'destructive', title: 'Erro', description: error.message || 'Falha ao atualizar item' });
     },
   });
 
@@ -183,8 +189,11 @@ function MenuManagement() {
       await apiRequest('DELETE', '/api/admin/menu/items/' + id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
+      refetchMenu();
       toast({ title: 'Item removido!' });
+    },
+    onError: (error) => {
+      toast({ variant: 'destructive', title: 'Erro', description: error.message || 'Falha ao remover item' });
     },
   });
 
@@ -194,9 +203,12 @@ function MenuManagement() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
+      refetchMenu();
       setShowAddCategory(false);
       toast({ title: 'Categoria criada!' });
+    },
+    onError: (error) => {
+      toast({ variant: 'destructive', title: 'Erro', description: error.message || 'Falha ao criar categoria' });
     },
   });
 
@@ -205,8 +217,11 @@ function MenuManagement() {
       await apiRequest('DELETE', '/api/admin/menu/categories/' + id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
+      refetchMenu();
       toast({ title: 'Categoria removida!' });
+    },
+    onError: (error) => {
+      toast({ variant: 'destructive', title: 'Erro', description: error.message || 'Falha ao remover categoria' });
     },
   });
 
