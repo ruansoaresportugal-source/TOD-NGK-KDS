@@ -1338,7 +1338,7 @@ function DeviceManagement() {
   const { toast } = useToast();
   const [showAdd, setShowAdd] = useState(false);
 
-  const { data: devices, isLoading } = useQuery({
+  const { data: devices, isLoading, refetch: refetchDevices } = useQuery({
     queryKey: ['/api/devices'],
   });
 
@@ -1352,9 +1352,12 @@ function DeviceManagement() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
+      refetchDevices();
       setShowAdd(false);
       toast({ title: 'Dispositivo registrado!' });
+    },
+    onError: (error) => {
+      toast({ variant: 'destructive', title: 'Erro', description: error.message || 'Falha ao registrar dispositivo' });
     },
   });
 
@@ -1363,8 +1366,11 @@ function DeviceManagement() {
       await apiRequest('DELETE', '/api/devices/' + deviceId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/devices'] });
+      refetchDevices();
       toast({ title: 'Dispositivo removido!' });
+    },
+    onError: (error) => {
+      toast({ variant: 'destructive', title: 'Erro', description: error.message || 'Falha ao remover dispositivo' });
     },
   });
 
