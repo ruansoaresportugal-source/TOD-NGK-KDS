@@ -72,36 +72,71 @@ function Menu() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900">
-        <div className="w-16 h-16 border-4 border-orange-500/20 border-t-orange-500 rounded-full animate-spin"></div>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: theme.backgroundColor }}>
+        <div className="w-16 h-16 border-4 rounded-full animate-spin" style={{ borderColor: `${theme.primaryColor}33`, borderTopColor: theme.primaryColor }}></div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-900 p-6 text-center">
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center" style={{ backgroundColor: theme.backgroundColor }}>
         <h2 className="text-3xl font-bold text-red-500 mb-2">Oops!</h2>
         <p className="text-gray-400 mb-6">{error.message}</p>
         <Link to="/">
-          <button className="px-6 py-3 bg-orange-500 text-white rounded-xl font-bold">Voltar</button>
+          <button className="px-6 py-3 text-white rounded-xl font-bold" style={{ backgroundColor: theme.primaryColor }}>Voltar</button>
         </Link>
       </div>
     );
   }
 
+  // Build background style
+  const backgroundStyle = {};
+  if (theme.backgroundType === 'color') {
+    backgroundStyle.backgroundColor = theme.backgroundColor;
+  } else if (theme.backgroundType === 'image' && theme.backgroundImage) {
+    backgroundStyle.backgroundImage = `url(${theme.backgroundImage})`;
+    backgroundStyle.backgroundSize = 'cover';
+    backgroundStyle.backgroundPosition = 'center';
+    backgroundStyle.backgroundAttachment = 'fixed';
+  }
+
   return (
-    <div className="min-h-screen bg-slate-900 pb-24">
-      <div className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-xl border-b border-slate-800">
+    <div className="min-h-screen pb-24 relative" style={backgroundStyle}>
+      {/* Video Background */}
+      {theme.backgroundType === 'video' && theme.backgroundVideo && (
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="fixed inset-0 w-full h-full object-cover -z-10"
+        >
+          <source src={theme.backgroundVideo} type="video/mp4" />
+        </video>
+      )}
+      
+      {/* Blur Overlay */}
+      {theme.enableBlur && theme.backgroundType !== 'color' && (
+        <div 
+          className="fixed inset-0 -z-5"
+          style={{ backdropFilter: `blur(${theme.blurIntensity}px)` }}
+        />
+      )}
+
+      <div className="sticky top-0 z-30 backdrop-blur-xl border-b border-slate-800" style={{ backgroundColor: `${theme.menuBackgroundColor}ee` }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-20">
-            <Link to="/" className="p-2 hover:bg-slate-800 rounded-full transition-colors text-white">
+            <Link to="/" className="p-2 hover:bg-slate-800 rounded-full transition-colors" style={{ color: theme.textColor }}>
               <ChevronLeft className="w-6 h-6" />
             </Link>
-            <h1 className="text-2xl font-bold text-white">Cardápio</h1>
+            <h1 className="text-2xl font-bold" style={{ color: theme.textColor, fontFamily: theme.fontFamily }}>
+              {theme.restaurantName || 'Cardápio'}
+            </h1>
             <button
               onClick={() => setIsCartOpen(true)}
-              className="relative p-3 bg-orange-500/20 text-orange-500 rounded-xl hover:bg-orange-500 hover:text-white transition-all"
+              className="relative p-3 rounded-xl hover:opacity-80 transition-all"
+              style={{ backgroundColor: `${theme.primaryColor}33`, color: theme.primaryColor }}
               data-testid="open-cart"
             >
               <ShoppingCart className="w-6 h-6" />
