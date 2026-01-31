@@ -707,6 +707,520 @@ async def get_terminals():
     # Placeholder - would integrate with Stripe Terminal in production
     return []
 
+# ============ WAITER MANAGEMENT ROUTES ============
+@app.get("/api/waiters")
+async def get_waiters():
+    waiters = list(waiters_col.find())
+    # Don't return PIN in list
+    result = []
+    for w in waiters:
+        w_data = serialize_doc(w)
+        w_data.pop('pin', None)
+        result.append(w_data)
+    return result
+
+@app.post("/api/waiters")
+async def create_waiter(data: WaiterCreate):
+    waiter = {
+        "name": data.name,
+        "pin": data.pin,
+        "isActive": data.isActive,
+        "createdAt": datetime.now(timezone.utc)
+    }
+    result = waiters_col.insert_one(waiter)
+    waiter["id"] = str(result.inserted_id)
+    if "_id" in waiter:
+        del waiter["_id"]
+    waiter.pop('pin', None)
+    return waiter
+
+@app.patch("/api/waiters/{id}")
+async def update_waiter(id: str, data: WaiterUpdate):
+    update_data = {k: v for k, v in data.dict().items() if v is not None}
+    result = waiters_col.find_one_and_update(
+        {"_id": ObjectId(id)},
+        {"$set": update_data},
+        return_document=True
+    )
+    if not result:
+        raise HTTPException(status_code=404, detail="Garçom não encontrado")
+    result = serialize_doc(result)
+    result.pop('pin', None)
+    return result
+
+@app.delete("/api/waiters/{id}")
+async def delete_waiter(id: str):
+    waiters_col.delete_one({"_id": ObjectId(id)})
+    return {"message": "Garçom removido com sucesso"}
+
+@app.post("/api/waiters/verify")
+async def verify_waiter_pin(data: dict):
+    pin = data.get("pin")
+    waiter = waiters_col.find_one({"pin": pin, "isActive": True})
+    if not waiter:
+        raise HTTPException(status_code=401, detail="PIN inválido")
+    return {"valid": True, "waiterName": waiter["name"], "waiterId": str(waiter["_id"])}
+
+# ============ SCHEDULED RESTART ROUTES ============
+@app.get("/api/scheduled-restarts")
+async def get_scheduled_restarts():
+    restarts = list(scheduled_restarts_col.find({"executed": {"$ne": True}}).sort("scheduledTime", 1))
+    return serialize_list(restarts)
+
+@app.post("/api/scheduled-restarts")
+async def create_scheduled_restart(data: ScheduledRestartCreate):
+    restart = {
+        "scheduledTime": data.scheduledTime,
+        "deviceTypes": data.deviceTypes or ["all"],
+        "executed": False,
+        "createdAt": datetime.now(timezone.utc)
+    }
+    result = scheduled_restarts_col.insert_one(restart)
+    restart["id"] = str(result.inserted_id)
+    if "_id" in restart:
+        del restart["_id"]
+    return restart
+
+@app.delete("/api/scheduled-restarts/{id}")
+async def delete_scheduled_restart(id: str):
+    scheduled_restarts_col.delete_one({"_id": ObjectId(id)})
+    return {"message": "Agendamento cancelado"}
+
+@app.post("/api/trigger-restart")
+async def trigger_restart(data: dict):
+    device_types = data.get("deviceTypes", ["all"])
+    # This would trigger a WebSocket message or polling flag
+    settings_col.update_one(
+        {"key": "pendingRestart"},
+        {"$set": {"value": "true", "deviceTypes": device_types, "triggeredAt": datetime.now(timezone.utc).isoformat()}},
+        upsert=True
+    )
+    return {"message": "Reinicialização iniciada", "deviceTypes": device_types}
+
+@app.get("/api/check-restart")
+async def check_restart():
+    setting = settings_col.find_one({"key": "pendingRestart"})
+    if setting and setting.get("value") == "true":
+        return {"shouldRestart": True, "deviceTypes": setting.get("deviceTypes", ["all"])}
+    return {"shouldRestart": False}
+
+@app.post("/api/acknowledge-restart")
+async def acknowledge_restart(data: dict):
+    device_id = data.get("deviceId")
+    settings_col.update_one(
+        {"key": "pendingRestart"},
+        {"$set": {"value": "false"}}
+    )
+    return {"acknowledged": True}
+
+# ============ BILL SPLIT ROUTES ============
+@app.post("/api/bills/split")
+async def split_bill(data: BillSplitRequest):
+    order = orders_col.find_one({"_id": ObjectId(data.orderId)})
+    if not order:
+        raise HTTPException(status_code=404, detail="Pedido não encontrado")
+    
+    total = float(order.get("totalAmount", 0))
+    items = order.get("items", [])
+    
+    split_result = {
+        "orderId": data.orderId,
+        "splitType": data.splitType,
+        "numberOfPeople": data.numberOfPeople,
+        "originalTotal": total,
+        "splits": [],
+        "createdAt": datetime.now(timezone.utc)
+    }
+    
+    if data.splitType == "equal":
+        per_person = round(total / data.numberOfPeople, 2)
+        remainder = round(total - (per_person * data.numberOfPeople), 2)
+        for i in range(data.numberOfPeople):
+            amount = per_person
+            if i == 0:
+                amount += remainder
+            split_result["splits"].append({
+                "personIndex": i,
+                "amount": round(amount, 2),
+                "items": [],
+                "paid": False,
+                "paymentMethod": None
+            })
+    else:  # by_item
+        person_totals = {i: {"amount": 0, "items": []} for i in range(data.numberOfPeople)}
+        if data.assignments:
+            for assignment in data.assignments:
+                item_idx = assignment.get("itemIndex", 0)
+                person_idx = assignment.get("personIndex", 0)
+                if item_idx < len(items):
+                    item = items[item_idx]
+                    item_total = float(item.get("priceAtTime", 0)) * item.get("quantity", 1)
+                    person_totals[person_idx]["amount"] += item_total
+                    person_totals[person_idx]["items"].append(item_idx)
+        
+        for i in range(data.numberOfPeople):
+            split_result["splits"].append({
+                "personIndex": i,
+                "amount": round(person_totals[i]["amount"], 2),
+                "items": person_totals[i]["items"],
+                "paid": False,
+                "paymentMethod": None
+            })
+    
+    result = bill_splits_col.insert_one(split_result)
+    split_result["id"] = str(result.inserted_id)
+    if "_id" in split_result:
+        del split_result["_id"]
+    
+    return split_result
+
+@app.get("/api/bills/split/{orderId}")
+async def get_bill_split(orderId: str):
+    split = bill_splits_col.find_one({"orderId": orderId})
+    if not split:
+        return None
+    return serialize_doc(split)
+
+@app.patch("/api/bills/split/{splitId}/pay/{personIndex}")
+async def pay_split_portion(splitId: str, personIndex: int, data: dict):
+    payment_method = data.get("paymentMethod")
+    
+    result = bill_splits_col.find_one_and_update(
+        {"_id": ObjectId(splitId), "splits.personIndex": personIndex},
+        {"$set": {
+            "splits.$.paid": True,
+            "splits.$.paymentMethod": payment_method,
+            "splits.$.paidAt": datetime.now(timezone.utc).isoformat()
+        }},
+        return_document=True
+    )
+    
+    if not result:
+        raise HTTPException(status_code=404, detail="Divisão não encontrada")
+    
+    # Check if all splits are paid
+    all_paid = all(s.get("paid", False) for s in result.get("splits", []))
+    if all_paid:
+        # Mark order as paid
+        orders_col.update_one(
+            {"_id": ObjectId(result["orderId"])},
+            {"$set": {"status": "paid"}}
+        )
+    
+    return serialize_doc(result)
+
+# ============ PARTIAL PAYMENT ROUTES ============
+@app.post("/api/payments/partial")
+async def process_partial_payment(data: PartialPaymentRequest):
+    order = orders_col.find_one({"_id": ObjectId(data.orderId)})
+    if not order:
+        raise HTTPException(status_code=404, detail="Pedido não encontrado")
+    
+    total_paid = sum(p.get("amount", 0) for p in data.payments)
+    order_total = float(order.get("totalAmount", 0))
+    
+    if total_paid < order_total:
+        raise HTTPException(status_code=400, detail=f"Pagamento insuficiente. Total: €{order_total:.2f}, Pago: €{total_paid:.2f}")
+    
+    # Record the payment
+    payment_record = {
+        "orderId": data.orderId,
+        "payments": data.payments,
+        "totalPaid": total_paid,
+        "orderTotal": order_total,
+        "change": round(total_paid - order_total, 2),
+        "createdAt": datetime.now(timezone.utc)
+    }
+    
+    payment_transactions_col.insert_one(payment_record)
+    
+    # Update order status
+    orders_col.update_one(
+        {"_id": ObjectId(data.orderId)},
+        {"$set": {"status": "paid", "paymentDetails": data.payments}}
+    )
+    
+    return {
+        "success": True,
+        "totalPaid": total_paid,
+        "change": round(total_paid - order_total, 2),
+        "message": "Pagamento processado com sucesso"
+    }
+
+# ============ STRIPE TERMINAL PAYMENT ROUTES ============
+@app.post("/api/stripe/create-terminal-payment")
+async def create_terminal_payment(request: Request, data: StripeTerminalPaymentRequest):
+    try:
+        api_key = os.environ.get("STRIPE_API_KEY")
+        if not api_key:
+            raise HTTPException(status_code=500, detail="Stripe não configurado")
+        
+        host_url = str(request.base_url).rstrip('/')
+        webhook_url = f"{host_url}/api/webhook/stripe"
+        
+        stripe_checkout = StripeCheckout(api_key=api_key, webhook_url=webhook_url)
+        
+        # Get the origin from request headers or use host_url
+        origin = request.headers.get("origin", host_url)
+        success_url = f"{origin}/cashier?session_id={{CHECKOUT_SESSION_ID}}&success=true"
+        cancel_url = f"{origin}/cashier?cancelled=true"
+        
+        checkout_request = CheckoutSessionRequest(
+            amount=float(data.amount),
+            currency="eur",
+            success_url=success_url,
+            cancel_url=cancel_url,
+            metadata={
+                "tableNumber": str(data.tableNumber),
+                "type": "terminal_payment"
+            }
+        )
+        
+        session: CheckoutSessionResponse = await stripe_checkout.create_checkout_session(checkout_request)
+        
+        # Record the pending payment
+        payment_transactions_col.insert_one({
+            "sessionId": session.session_id,
+            "tableNumber": data.tableNumber,
+            "amount": data.amount,
+            "currency": "eur",
+            "status": "pending",
+            "createdAt": datetime.now(timezone.utc)
+        })
+        
+        return {
+            "url": session.url,
+            "sessionId": session.session_id
+        }
+    except Exception as e:
+        print(f"Stripe error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/stripe/check-status/{sessionId}")
+async def check_stripe_status(sessionId: str):
+    try:
+        api_key = os.environ.get("STRIPE_API_KEY")
+        if not api_key:
+            raise HTTPException(status_code=500, detail="Stripe não configurado")
+        
+        stripe_checkout = StripeCheckout(api_key=api_key, webhook_url="")
+        status: CheckoutStatusResponse = await stripe_checkout.get_checkout_status(sessionId)
+        
+        # Update our record
+        payment_transactions_col.update_one(
+            {"sessionId": sessionId},
+            {"$set": {
+                "status": status.payment_status,
+                "updatedAt": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        
+        return {
+            "status": status.status,
+            "paymentStatus": status.payment_status,
+            "amountTotal": status.amount_total,
+            "currency": status.currency
+        }
+    except Exception as e:
+        print(f"Stripe status check error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/webhook/stripe")
+async def stripe_webhook(request: Request):
+    try:
+        body = await request.body()
+        signature = request.headers.get("Stripe-Signature")
+        
+        api_key = os.environ.get("STRIPE_API_KEY")
+        stripe_checkout = StripeCheckout(api_key=api_key, webhook_url="")
+        
+        webhook_response = await stripe_checkout.handle_webhook(body, signature)
+        
+        # Update payment status
+        if webhook_response.session_id:
+            payment_transactions_col.update_one(
+                {"sessionId": webhook_response.session_id},
+                {"$set": {
+                    "status": webhook_response.payment_status,
+                    "eventType": webhook_response.event_type,
+                    "updatedAt": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            
+            # If paid, update the order
+            if webhook_response.payment_status == "paid":
+                payment = payment_transactions_col.find_one({"sessionId": webhook_response.session_id})
+                if payment and payment.get("tableNumber"):
+                    orders_col.update_many(
+                        {"tableNumber": payment["tableNumber"], "status": {"$in": ["delivered", "ready"]}},
+                        {"$set": {"status": "paid"}}
+                    )
+        
+        return {"received": True}
+    except Exception as e:
+        print(f"Webhook error: {e}")
+        return {"received": False, "error": str(e)}
+
+# ============ POS TERMINAL CHECK ============
+@app.get("/api/pos/check-connection")
+async def check_pos_connection():
+    # In a real implementation, this would check if Stripe Terminal is connected
+    # For now, we simulate based on settings
+    setting = settings_col.find_one({"key": "terminalEnabled"})
+    terminal_enabled = setting and setting.get("value") == "true"
+    
+    return {
+        "connected": terminal_enabled,
+        "terminalId": "simulated_terminal" if terminal_enabled else None,
+        "message": "Terminal POS conectado" if terminal_enabled else "Terminal POS não detectado"
+    }
+
+# ============ ITEM REVIEWS ROUTES ============
+@app.post("/api/item-reviews")
+async def create_item_review(data: ItemReviewCreate):
+    review = {
+        "orderId": data.orderId,
+        "menuItemId": data.menuItemId,
+        "rating": data.rating,
+        "comment": data.comment,
+        "createdAt": datetime.now(timezone.utc)
+    }
+    result = item_reviews_col.insert_one(review)
+    review["id"] = str(result.inserted_id)
+    if "_id" in review:
+        del review["_id"]
+    return review
+
+@app.get("/api/item-reviews/menu-item/{menuItemId}")
+async def get_item_reviews(menuItemId: str):
+    reviews = list(item_reviews_col.find({"menuItemId": menuItemId}).sort("createdAt", -1).limit(50))
+    return serialize_list(reviews)
+
+@app.get("/api/item-reviews/stats/{menuItemId}")
+async def get_item_review_stats(menuItemId: str):
+    reviews = list(item_reviews_col.find({"menuItemId": menuItemId}))
+    if not reviews:
+        return {"averageRating": 0, "totalReviews": 0}
+    
+    total = sum(r.get("rating", 0) for r in reviews)
+    return {
+        "averageRating": round(total / len(reviews), 1),
+        "totalReviews": len(reviews)
+    }
+
+# ============ LAST CLOSED ORDER (FOR EXIT EVALUATION) ============
+@app.get("/api/orders/table/{tableNumber}/last-paid")
+async def get_last_paid_order(tableNumber: int):
+    order = orders_col.find_one(
+        {"tableNumber": tableNumber, "status": "paid"},
+        sort=[("createdAt", -1)]
+    )
+    
+    if not order:
+        return None
+    
+    # Get items with details
+    items = []
+    for item in order.get("items", []):
+        menu_item = menu_items_col.find_one({"_id": ObjectId(item["menuItemId"])})
+        if menu_item:
+            items.append({
+                **item,
+                "menuItem": serialize_doc(menu_item)
+            })
+    
+    order["items"] = items
+    return serialize_doc(order)
+
+# ============ AI CHAT WITH REVIEWS CONTEXT ============
+@app.post("/api/ai/chat-with-recommendations")
+async def ai_chat_with_recommendations(data: AIChatRequest):
+    try:
+        # Get menu data
+        categories = list(categories_col.find())
+        menu_context = []
+        
+        for cat in categories:
+            cat_id = str(cat["_id"])
+            items = list(menu_items_col.find({"categoryId": cat_id, "available": True}))
+            for item in items:
+                # Get rating for this item
+                reviews = list(item_reviews_col.find({"menuItemId": str(item["_id"])}))
+                avg_rating = 0
+                if reviews:
+                    avg_rating = round(sum(r.get("rating", 0) for r in reviews) / len(reviews), 1)
+                
+                menu_context.append({
+                    "category": cat["name"],
+                    "name": item["name"],
+                    "description": item.get("description", ""),
+                    "price": item["price"],
+                    "prepTime": item.get("prepTime", 15),
+                    "allergens": item.get("allergens"),
+                    "rating": avg_rating,
+                    "reviewCount": len(reviews)
+                })
+        
+        menu_str = "\n".join([
+            f"{m['category']}: {m['name']} (€{m['price']}, {m['prepTime']}min, avaliação: {m['rating']}/5 com {m['reviewCount']} avaliações, alérgenos: {m['allergens'] or 'nenhum'})"
+            for m in menu_context
+        ])
+        
+        # Get customer preferences if available
+        preferences_str = ""
+        if data.tableNumber:
+            intake = guest_intake_col.find_one(
+                {"tableNumber": data.tableNumber},
+                sort=[("createdAt", -1)]
+            )
+            if intake:
+                if intake.get("allergies"):
+                    preferences_str += f"\nALERGIAS DO CLIENTE: {intake['allergies']}"
+                if intake.get("preferences"):
+                    preferences_str += f"\nPREFERÊNCIAS: {intake['preferences']}"
+        
+        system_message = f"""Você é um assistente de restaurante amigável e especializado em gastronomia. 
+Você ajuda clientes a escolherem pratos do cardápio baseado em suas preferências e nas avaliações de outros clientes.
+
+CARDÁPIO COMPLETO COM AVALIAÇÕES:
+{menu_str}
+{preferences_str}
+
+REGRAS:
+- Sempre mencione o preço dos pratos
+- Priorize pratos com avaliações altas (4+ estrelas)
+- Informe sobre alérgenos quando relevante
+- Sugira bebidas que combinam com o prato
+- Sugira sobremesas ao final
+- Se o cliente não gostar da sugestão, ofereça alternativa diferente
+- Mencione o tempo de preparo
+- Seja simpático e use português brasileiro
+- Se não conseguir ajudar após 2 tentativas, sugira chamar um garçom"""
+
+        api_key = os.environ.get("EMERGENT_LLM_KEY")
+        
+        chat = LlmChat(
+            api_key=api_key,
+            session_id=f"table-{data.tableNumber or 'general'}-{datetime.now().strftime('%Y%m%d%H%M')}",
+            system_message=system_message
+        ).with_model("openai", "gpt-4o-mini")
+        
+        user_message = UserMessage(text=data.message)
+        response = await chat.send_message(user_message)
+        
+        # Extract top recommendations based on ratings
+        sorted_items = sorted(menu_context, key=lambda x: (x['rating'], x['reviewCount']), reverse=True)
+        top_recommendations = sorted_items[:3]
+        
+        return {
+            "response": response,
+            "recommendations": top_recommendations,
+            "suggestWaiter": "garçom" in response.lower() or "garcom" in response.lower()
+        }
+    except Exception as e:
+        print(f"AI Chat error: {e}")
+        raise HTTPException(status_code=500, detail="Erro ao processar sua pergunta")
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
