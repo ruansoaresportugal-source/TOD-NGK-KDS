@@ -676,7 +676,7 @@ function TablesManagement() {
   const [showAdd, setShowAdd] = useState(false);
   const [editingTable, setEditingTable] = useState(null);
 
-  const { data: tables, isLoading } = useQuery({
+  const { data: tables, isLoading, refetch: refetchTables } = useQuery({
     queryKey: ['/api/tables'],
   });
 
@@ -686,12 +686,12 @@ function TablesManagement() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/tables'] });
+      refetchTables();
       setShowAdd(false);
       toast({ title: 'Mesa criada!' });
     },
-    onError: () => {
-      toast({ variant: 'destructive', title: 'Erro ao criar mesa' });
+    onError: (error) => {
+      toast({ variant: 'destructive', title: 'Erro ao criar mesa', description: error.message });
     },
   });
 
@@ -701,9 +701,12 @@ function TablesManagement() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/tables'] });
+      refetchTables();
       setEditingTable(null);
       toast({ title: 'Mesa atualizada!' });
+    },
+    onError: (error) => {
+      toast({ variant: 'destructive', title: 'Erro ao atualizar mesa', description: error.message });
     },
   });
 
@@ -712,8 +715,11 @@ function TablesManagement() {
       await apiRequest('DELETE', '/api/tables/' + tableNumber);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/tables'] });
+      refetchTables();
       toast({ title: 'Mesa removida!' });
+    },
+    onError: (error) => {
+      toast({ variant: 'destructive', title: 'Erro ao remover mesa', description: error.message });
     },
   });
 
