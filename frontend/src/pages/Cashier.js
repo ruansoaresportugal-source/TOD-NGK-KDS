@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { 
   ChevronLeft, Users, DollarSign, Clock, Check, CreditCard, Banknote, 
   Smartphone, X, Receipt, Utensils, Wallet, QrCode, Split, AlertCircle,
-  Loader2, UserPlus, Minus, Plus
+  Loader2, UserPlus, Minus, Plus, Wifi, WifiOff
 } from 'lucide-react';
 import { queryClient, apiRequest } from '../lib/queryClient';
 import { useToast } from '../hooks/use-toast';
@@ -30,14 +30,14 @@ function Cashier() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [activeTab, setActiveTab] = useState('map');
-  const [splitMode, setSplitMode] = useState(null); // 'equal', 'by_item', or null
+  const [splitMode, setSplitMode] = useState(null);
   const [numberOfPeople, setNumberOfPeople] = useState(2);
   const [itemAssignments, setItemAssignments] = useState({});
   const [partialPayments, setPartialPayments] = useState([]);
   const [showPartialPayment, setShowPartialPayment] = useState(false);
-  const [posConnected, setPosConnected] = useState(false);
-  const [checkingPos, setCheckingPos] = useState(false);
-  const [processingStripe, setProcessingStripe] = useState(false);
+  const [showPosCheck, setShowPosCheck] = useState(false);
+  const [posStatus, setPosStatus] = useState({ checking: false, connected: null, message: '' });
+  const [processingPayment, setProcessingPayment] = useState(false);
   const { toast } = useToast();
   const [searchParams] = useSearchParams();
 
@@ -47,7 +47,6 @@ function Cashier() {
     const success = searchParams.get('success');
     
     if (sessionId && success === 'true') {
-      // Poll for payment status
       pollPaymentStatus(sessionId);
     }
   }, [searchParams]);
@@ -74,26 +73,25 @@ function Cashier() {
         return;
       }
       
-      // Continue polling
       setTimeout(() => pollPaymentStatus(sessionId, attempts + 1), 2000);
     } catch (error) {
       console.error('Error polling payment status:', error);
     }
   };
 
-  const { data: tables, isLoading } = useQuery({
+  const { data: tables, isLoading, refetch: refetchTables } = useQuery({
     queryKey: ['/api/cashier/tables'],
     refetchInterval: 5000,
   });
 
   const tablesList = tables || [];
 
-  const { data: orderDetails } = useQuery({
+  const { data: orderDetails, refetch: refetchOrderDetails } = useQuery({
     queryKey: ['/api/cashier/tables/' + selectedTable + '/details'],
     enabled: !!selectedTable,
   });
 
-  const { data: existingSplit } = useQuery({
+  const { data: existingSplit, refetch: refetchSplit } = useQuery({
     queryKey: ['/api/bills/split/' + orderDetails?.order?.id],
     enabled: !!orderDetails?.order?.id,
   });
@@ -104,15 +102,17 @@ function Cashier() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/cashier/tables'] });
+      refetchTables();
       setSelectedTable(null);
       setCheckoutOpen(false);
       setSelectedPayment(null);
       setSplitMode(null);
+      setProcessingPayment(false);
       toast({ title: 'Pagamento confirmado!', description: 'Mesa liberada com sucesso.' });
     },
-    onError: () => {
-      toast({ title: 'Erro', description: 'Falha ao processar pagamento', variant: 'destructive' });
+    onError: (error) => {
+      setProcessingPayment(false);
+      toast({ title: 'Erro', description: error.message || 'Falha ao processar pagamento', variant: 'destructive' });
     }
   });
 
@@ -122,7 +122,7 @@ function Cashier() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/bills/split/' + orderDetails?.order?.id] });
+      refetchSplit();
       toast({ title: 'Conta dividida!', description: `Dividida em ${data.numberOfPeople} partes.` });
     },
     onError: () => {
@@ -136,8 +136,8 @@ function Cashier() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/bills/split/' + orderDetails?.order?.id] });
-      queryClient.invalidateQueries({ queryKey: ['/api/cashier/tables'] });
+      refetchSplit();
+      refetchTables();
       
       const allPaid = data.splits?.every(s => s.paid);
       if (allPaid) {
@@ -159,7 +159,7 @@ function Cashier() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/cashier/tables'] });
+      refetchTables();
       setSelectedTable(null);
       setCheckoutOpen(false);
       setPartialPayments([]);
@@ -180,66 +180,86 @@ function Cashier() {
       return res.json();
     },
     onSuccess: (data) => {
-      // Redirect to Stripe checkout
       if (data.url) {
         window.location.href = data.url;
       }
     },
-    onError: (error) => {
+    onError: () => {
       toast({ title: 'Erro', description: 'Falha ao iniciar pagamento com cartão', variant: 'destructive' });
-      setProcessingStripe(false);
+      setProcessingPayment(false);
+      setShowPosCheck(false);
     }
   });
 
   const selectedTableData = tablesList.find(t => t.tableNumber === selectedTable);
   const occupiedTables = tablesList.filter(t => t.totalPending > 0);
 
-  const checkPosConnection = async () => {
-    setCheckingPos(true);
+  // Check POS connection
+  const checkPosConnection = useCallback(async () => {
+    setPosStatus({ checking: true, connected: null, message: 'Verificando conexão...' });
+    
     try {
       const res = await apiRequest('GET', '/api/pos/check-connection');
       const data = await res.json();
-      setPosConnected(data.connected);
-      if (data.connected) {
-        toast({ title: 'POS Conectado', description: data.message });
-      } else {
-        toast({ title: 'POS Não Detectado', description: data.message, variant: 'destructive' });
-      }
+      
+      setPosStatus({ 
+        checking: false, 
+        connected: data.connected, 
+        message: data.message 
+      });
+      
+      return data.connected;
     } catch (error) {
-      setPosConnected(false);
-      toast({ title: 'Erro', description: 'Falha ao verificar POS', variant: 'destructive' });
-    } finally {
-      setCheckingPos(false);
+      setPosStatus({ 
+        checking: false, 
+        connected: false, 
+        message: 'Erro ao verificar conexão' 
+      });
+      return false;
+    }
+  }, []);
+
+  // Handle payment selection - shows POS check modal for terminal
+  const handlePaymentSelection = async (paymentId) => {
+    setSelectedPayment(paymentId);
+    
+    if (paymentId === 'terminal') {
+      setShowPosCheck(true);
+      await checkPosConnection();
     }
   };
 
-  const handleCheckout = async () => {
-    if (!selectedTableData || !selectedPayment) return;
+  // Confirm payment after POS check
+  const confirmPosPayment = async () => {
+    if (!selectedTableData) return;
     
-    // If payment is by card (terminal), check POS first
-    if (selectedPayment === 'terminal') {
-      if (!posConnected) {
-        await checkPosConnection();
-        if (!posConnected) {
-          toast({ 
-            title: 'POS não conectado', 
-            description: 'Conecte a maquininha antes de processar o pagamento com cartão.',
-            variant: 'destructive'
-          });
-          return;
-        }
-      }
-      
-      // Create Stripe Terminal payment
-      setProcessingStripe(true);
-      stripeTerminalMutation.mutate({
-        tableNumber: selectedTableData.tableNumber,
-        amount: selectedTableData.totalPending
+    if (!posStatus.connected) {
+      toast({ 
+        title: 'POS não conectado', 
+        description: 'Conecte a maquininha antes de processar.',
+        variant: 'destructive'
       });
       return;
     }
+    
+    setProcessingPayment(true);
+    stripeTerminalMutation.mutate({
+      tableNumber: selectedTableData.tableNumber,
+      amount: selectedTableData.totalPending
+    });
+  };
 
-    // For other payment methods
+  // Handle checkout for non-card payments
+  const handleCheckout = async () => {
+    if (!selectedTableData || !selectedPayment) return;
+    
+    if (selectedPayment === 'terminal') {
+      // Should use confirmPosPayment instead
+      handlePaymentSelection('terminal');
+      return;
+    }
+
+    setProcessingPayment(true);
     payMutation.mutate({
       tableNumber: selectedTableData.tableNumber,
       paymentMethod: selectedPayment
@@ -288,6 +308,16 @@ function Cashier() {
   };
 
   const totalPartialPayments = partialPayments.reduce((sum, p) => sum + p.amount, 0);
+
+  const resetCheckout = () => {
+    setCheckoutOpen(false);
+    setSplitMode(null);
+    setShowPartialPayment(false);
+    setShowPosCheck(false);
+    setSelectedPayment(null);
+    setPosStatus({ checking: false, connected: null, message: '' });
+    setProcessingPayment(false);
+  };
 
   if (isLoading) {
     return (
@@ -485,7 +515,7 @@ function Cashier() {
                 <div
                   key={table.id}
                   className="bg-slate-800 rounded-xl border border-slate-700 p-4 cursor-pointer hover:border-orange-500 transition-all"
-                  onClick={() => setSelectedTable(table.tableNumber)}
+                  onClick={() => { setSelectedTable(table.tableNumber); setActiveTab('map'); }}
                   data-testid={'order-card-' + table.tableNumber}
                 >
                   <div className="flex items-center justify-between mb-2">
@@ -524,12 +554,78 @@ function Cashier() {
       {/* CHECKOUT MODAL */}
       {checkoutOpen && selectedTableData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => { setCheckoutOpen(false); setSplitMode(null); setShowPartialPayment(false); }}></div>
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={resetCheckout}></div>
           <div className="relative bg-slate-800 rounded-2xl border border-slate-700 p-6 max-w-lg w-full mx-4 z-10 max-h-[90vh] overflow-y-auto">
             <h3 className="text-xl font-bold text-white mb-2">Fechar Conta - Mesa {selectedTableData.tableNumber}</h3>
             
+            {/* POS CHECK MODAL */}
+            {showPosCheck && (
+              <div className="space-y-4">
+                <p className="text-gray-400 text-sm">Verificação de Terminal POS</p>
+
+                <div className="p-6 bg-slate-900/50 rounded-lg text-center">
+                  {posStatus.checking ? (
+                    <>
+                      <Loader2 className="w-16 h-16 mx-auto text-orange-500 animate-spin mb-4" />
+                      <p className="text-white font-medium">Verificando conexão...</p>
+                      <p className="text-gray-400 text-sm">Procurando maquininha de cartão</p>
+                    </>
+                  ) : posStatus.connected === true ? (
+                    <>
+                      <div className="w-16 h-16 mx-auto bg-green-500/20 rounded-full flex items-center justify-center mb-4">
+                        <Wifi className="w-8 h-8 text-green-500" />
+                      </div>
+                      <p className="text-green-500 font-medium text-lg">POS Conectado!</p>
+                      <p className="text-gray-400 text-sm">{posStatus.message}</p>
+                    </>
+                  ) : posStatus.connected === false ? (
+                    <>
+                      <div className="w-16 h-16 mx-auto bg-red-500/20 rounded-full flex items-center justify-center mb-4">
+                        <WifiOff className="w-8 h-8 text-red-500" />
+                      </div>
+                      <p className="text-red-500 font-medium text-lg">POS Não Detectado</p>
+                      <p className="text-gray-400 text-sm">{posStatus.message}</p>
+                      <p className="text-amber-500 text-xs mt-2">Verifique se a maquininha está ligada e conectada</p>
+                    </>
+                  ) : null}
+                </div>
+
+                <div className="flex items-center justify-between py-3 bg-slate-900/50 rounded-lg px-4">
+                  <span className="text-white">Valor a cobrar</span>
+                  <span className="text-xl font-bold text-orange-500">€ {selectedTableData.totalPending.toFixed(2)}</span>
+                </div>
+
+                <div className="flex gap-3">
+                  <button
+                    className="flex-1 py-3 border border-slate-600 text-gray-300 rounded-lg hover:bg-slate-700"
+                    onClick={() => { setShowPosCheck(false); setSelectedPayment(null); }}
+                  >
+                    Voltar
+                  </button>
+                  <button
+                    className="flex-1 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-lg"
+                    onClick={checkPosConnection}
+                    disabled={posStatus.checking}
+                  >
+                    Verificar Novamente
+                  </button>
+                  <button
+                    className="flex-1 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+                    onClick={confirmPosPayment}
+                    disabled={!posStatus.connected || processingPayment}
+                  >
+                    {processingPayment ? (
+                      <Loader2 className="w-5 h-5 mx-auto animate-spin" />
+                    ) : (
+                      'Processar'
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* MODE SELECTOR */}
-            {!splitMode && !showPartialPayment && !existingSplit && (
+            {!splitMode && !showPartialPayment && !existingSplit && !showPosCheck && (
               <>
                 <p className="text-gray-400 text-sm mb-6">Selecione como deseja processar o pagamento</p>
 
@@ -542,7 +638,6 @@ function Cashier() {
 
                 <div className="grid grid-cols-1 gap-3 mb-6">
                   <button
-                    onClick={() => {}}
                     className="p-4 rounded-xl border-2 border-orange-500 bg-orange-500/10 text-left"
                     data-testid="mode-full-payment"
                   >
@@ -606,7 +701,7 @@ function Cashier() {
                   </button>
                 </div>
 
-                {/* PAYMENT METHODS FOR FULL PAYMENT */}
+                {/* PAYMENT METHODS */}
                 <p className="text-gray-400 text-sm mb-3">Forma de pagamento:</p>
                 <div className="grid grid-cols-2 gap-3 mb-6">
                   {[
@@ -617,7 +712,7 @@ function Cashier() {
                   ].map(method => (
                     <button
                       key={method.id}
-                      onClick={() => setSelectedPayment(method.id)}
+                      onClick={() => handlePaymentSelection(method.id)}
                       data-testid={'payment-' + method.id}
                       className={`
                         p-4 rounded-xl border-2 transition-all flex flex-col items-center gap-2
@@ -635,30 +730,10 @@ function Cashier() {
                   ))}
                 </div>
 
-                {selectedPayment === 'terminal' && (
-                  <div className="mb-4 p-3 bg-slate-900/50 rounded-lg">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className={`w-3 h-3 rounded-full ${posConnected ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                        <span className="text-sm text-gray-400">
-                          {posConnected ? 'POS Conectado' : 'POS Não Conectado'}
-                        </span>
-                      </div>
-                      <button
-                        onClick={checkPosConnection}
-                        disabled={checkingPos}
-                        className="text-sm text-orange-500 hover:text-orange-400"
-                      >
-                        {checkingPos ? 'Verificando...' : 'Verificar'}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
                 <div className="flex gap-3">
                   <button
                     className="flex-1 py-3 border border-slate-600 text-gray-300 rounded-lg hover:bg-slate-700"
-                    onClick={() => setCheckoutOpen(false)}
+                    onClick={resetCheckout}
                     data-testid="button-cancel-checkout"
                   >
                     Cancelar
@@ -666,14 +741,11 @@ function Cashier() {
                   <button
                     className="flex-1 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-bold flex items-center justify-center gap-2 disabled:opacity-50"
                     onClick={handleCheckout}
-                    disabled={!selectedPayment || payMutation.isPending || processingStripe}
+                    disabled={!selectedPayment || selectedPayment === 'terminal' || processingPayment}
                     data-testid="button-confirm-payment"
                   >
-                    {payMutation.isPending || processingStripe ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Processando...
-                      </>
+                    {processingPayment ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
                       <>
                         <Check className="w-4 h-4" />
@@ -803,7 +875,7 @@ function Cashier() {
               </div>
             )}
 
-            {/* EXISTING SPLIT - PAY INDIVIDUAL PORTIONS */}
+            {/* EXISTING SPLIT */}
             {existingSplit && (
               <div className="space-y-4">
                 <p className="text-gray-400 text-sm">Conta dividida em {existingSplit.numberOfPeople} partes</p>
@@ -856,7 +928,7 @@ function Cashier() {
 
                 <button
                   className="w-full py-3 border border-slate-600 text-gray-300 rounded-lg"
-                  onClick={() => setCheckoutOpen(false)}
+                  onClick={resetCheckout}
                 >
                   Fechar
                 </button>
