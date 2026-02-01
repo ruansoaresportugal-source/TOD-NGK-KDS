@@ -1,15 +1,22 @@
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from typing import Optional, List, Dict
 from datetime import datetime, timezone
 from bson import ObjectId
 import os
+import hashlib
+import secrets
 from dotenv import load_dotenv
 from pymongo import MongoClient
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 import asyncio
+import pyotp
+import qrcode
+import io
+import base64
 
 load_dotenv()
 
@@ -41,6 +48,11 @@ scheduled_restarts_col = db["scheduled_restarts"]
 payment_transactions_col = db["payment_transactions"]
 item_reviews_col = db["item_reviews"]
 bill_splits_col = db["bill_splits"]
+admins_col = db["admins"]
+
+# Helper function to hash passwords
+def hash_password(password: str) -> str:
+    return hashlib.sha256(password.encode()).hexdigest()
 
 # Pydantic Models
 class TableCreate(BaseModel):
