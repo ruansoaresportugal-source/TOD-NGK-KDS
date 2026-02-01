@@ -188,6 +188,28 @@ class StripeTerminalPaymentRequest(BaseModel):
 class CheckPaymentStatusRequest(BaseModel):
     sessionId: str
 
+# Admin models
+class AdminCreate(BaseModel):
+    username: str
+    password: str
+    name: str
+    role: Optional[str] = "admin"  # admin, super_admin
+
+class AdminLogin(BaseModel):
+    username: str
+    password: str
+    totpCode: Optional[str] = None
+
+class AdminUpdate(BaseModel):
+    name: Optional[str] = None
+    password: Optional[str] = None
+    role: Optional[str] = None
+    isActive: Optional[bool] = None
+
+class AdminChangePassword(BaseModel):
+    currentPassword: str
+    newPassword: str
+
 # Helper function to convert MongoDB document
 def serialize_doc(doc):
     if doc is None:
@@ -197,6 +219,232 @@ def serialize_doc(doc):
 
 def serialize_list(docs):
     return [serialize_doc(doc) for doc in docs]
+
+# ============ ADMIN AUTH ROUTES ============
+@app.post("/api/admin/login")
+async def admin_login(data: AdminLogin):
+    # First check if there are any admins in the system
+    admin_count = admins_col.count_documents({})
+    
+    if admin_count == 0:
+        # Legacy mode: check simple password
+        if data.password == "admin123" or data.username == "admin" and data.password == "admin123":
+            # Create default admin
+            default_admin = {
+                "username": "admin",
+                "passwordHash": hash_password("admin123"),
+                "name": "Administrador",
+                "role": "super_admin",
+                "totpSecret": None,
+                "totpEnabled": False,
+                "isActive": True,
+                "createdAt": datetime.now(timezone.utc)
+            }
+            admins_col.insert_one(default_admin)
+            return {"success": True, "token": "admin-token", "name": "Administrador", "role": "super_admin"}
+        raise HTTPException(status_code=401, detail="Credenciais inválidas")
+    
+    # Find admin by username
+    admin = admins_col.find_one({"username": data.username, "isActive": True})
+    if not admin:
+        raise HTTPException(status_code=401, detail="Credenciais inválidas")
+    
+    # Check password
+    if admin["passwordHash"] != hash_password(data.password):
+        raise HTTPException(status_code=401, detail="Credenciais inválidas")
+    
+    # Check TOTP if enabled
+    if admin.get("totpEnabled") and admin.get("totpSecret"):
+        if not data.totpCode:
+            raise HTTPException(status_code=401, detail="Código 2FA necessário")
+        
+        totp = pyotp.TOTP(admin["totpSecret"])
+        if not totp.verify(data.totpCode):
+            raise HTTPException(status_code=401, detail="Código 2FA inválido")
+    
+    return {
+        "success": True, 
+        "token": f"admin-{str(admin['_id'])}", 
+        "name": admin["name"],
+        "role": admin["role"],
+        "adminId": str(admin["_id"])
+    }
+
+@app.get("/api/admins")
+async def get_admins():
+    admins = list(admins_col.find({"isActive": True}))
+    result = []
+    for admin in admins:
+        result.append({
+            "id": str(admin["_id"]),
+            "username": admin["username"],
+            "name": admin["name"],
+            "role": admin["role"],
+            "totpEnabled": admin.get("totpEnabled", False),
+            "createdAt": admin.get("createdAt")
+        })
+    return result
+
+@app.post("/api/admins")
+async def create_admin(data: AdminCreate):
+    # Check if username exists
+    existing = admins_col.find_one({"username": data.username})
+    if existing:
+        raise HTTPException(status_code=400, detail="Nome de usuário já existe")
+    
+    admin = {
+        "username": data.username,
+        "passwordHash": hash_password(data.password),
+        "name": data.name,
+        "role": data.role,
+        "totpSecret": None,
+        "totpEnabled": False,
+        "isActive": True,
+        "createdAt": datetime.now(timezone.utc)
+    }
+    result = admins_col.insert_one(admin)
+    
+    return {
+        "id": str(result.inserted_id),
+        "username": data.username,
+        "name": data.name,
+        "role": data.role,
+        "totpEnabled": False
+    }
+
+@app.patch("/api/admins/{id}")
+async def update_admin(id: str, data: AdminUpdate):
+    update_data = {}
+    if data.name is not None:
+        update_data["name"] = data.name
+    if data.password is not None:
+        update_data["passwordHash"] = hash_password(data.password)
+    if data.role is not None:
+        update_data["role"] = data.role
+    if data.isActive is not None:
+        update_data["isActive"] = data.isActive
+    
+    result = admins_col.find_one_and_update(
+        {"_id": ObjectId(id)},
+        {"$set": update_data},
+        return_document=True
+    )
+    if not result:
+        raise HTTPException(status_code=404, detail="Admin não encontrado")
+    
+    return {
+        "id": str(result["_id"]),
+        "username": result["username"],
+        "name": result["name"],
+        "role": result["role"],
+        "totpEnabled": result.get("totpEnabled", False)
+    }
+
+@app.delete("/api/admins/{id}")
+async def delete_admin(id: str):
+    # Don't allow deleting the last admin
+    count = admins_col.count_documents({"isActive": True})
+    if count <= 1:
+        raise HTTPException(status_code=400, detail="Não é possível remover o último administrador")
+    
+    admins_col.update_one({"_id": ObjectId(id)}, {"$set": {"isActive": False}})
+    return {"message": "Admin removido com sucesso"}
+
+@app.post("/api/admins/{id}/change-password")
+async def change_admin_password(id: str, data: AdminChangePassword):
+    admin = admins_col.find_one({"_id": ObjectId(id)})
+    if not admin:
+        raise HTTPException(status_code=404, detail="Admin não encontrado")
+    
+    if admin["passwordHash"] != hash_password(data.currentPassword):
+        raise HTTPException(status_code=401, detail="Senha atual incorreta")
+    
+    admins_col.update_one(
+        {"_id": ObjectId(id)},
+        {"$set": {"passwordHash": hash_password(data.newPassword)}}
+    )
+    return {"message": "Senha alterada com sucesso"}
+
+@app.post("/api/admins/{id}/setup-totp")
+async def setup_totp(id: str):
+    admin = admins_col.find_one({"_id": ObjectId(id)})
+    if not admin:
+        raise HTTPException(status_code=404, detail="Admin não encontrado")
+    
+    # Generate new TOTP secret
+    secret = pyotp.random_base32()
+    
+    # Generate QR code
+    totp = pyotp.TOTP(secret)
+    restaurant_name = "TableOrderDirect"
+    setting = settings_col.find_one({"key": "restaurantName"})
+    if setting:
+        restaurant_name = setting.get("value", "TableOrderDirect").replace(" ", "")
+    
+    uri = totp.provisioning_uri(name=admin["username"], issuer_name=restaurant_name)
+    
+    # Create QR code image
+    qr = qrcode.QRCode(version=1, box_size=10, border=5)
+    qr.add_data(uri)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="black", back_color="white")
+    
+    # Convert to base64
+    buffer = io.BytesIO()
+    img.save(buffer, format='PNG')
+    qr_base64 = base64.b64encode(buffer.getvalue()).decode()
+    
+    # Save secret (not enabled yet)
+    admins_col.update_one(
+        {"_id": ObjectId(id)},
+        {"$set": {"totpSecret": secret, "totpEnabled": False}}
+    )
+    
+    return {
+        "secret": secret,
+        "qrCode": f"data:image/png;base64,{qr_base64}",
+        "uri": uri
+    }
+
+@app.post("/api/admins/{id}/verify-totp")
+async def verify_totp(id: str, data: dict):
+    code = data.get("code")
+    if not code:
+        raise HTTPException(status_code=400, detail="Código necessário")
+    
+    admin = admins_col.find_one({"_id": ObjectId(id)})
+    if not admin or not admin.get("totpSecret"):
+        raise HTTPException(status_code=404, detail="Admin não encontrado ou TOTP não configurado")
+    
+    totp = pyotp.TOTP(admin["totpSecret"])
+    if totp.verify(code):
+        # Enable TOTP
+        admins_col.update_one(
+            {"_id": ObjectId(id)},
+            {"$set": {"totpEnabled": True}}
+        )
+        return {"success": True, "message": "2FA ativado com sucesso"}
+    
+    raise HTTPException(status_code=401, detail="Código inválido")
+
+@app.post("/api/admins/{id}/disable-totp")
+async def disable_totp(id: str, data: dict):
+    password = data.get("password")
+    if not password:
+        raise HTTPException(status_code=400, detail="Senha necessária")
+    
+    admin = admins_col.find_one({"_id": ObjectId(id)})
+    if not admin:
+        raise HTTPException(status_code=404, detail="Admin não encontrado")
+    
+    if admin["passwordHash"] != hash_password(password):
+        raise HTTPException(status_code=401, detail="Senha incorreta")
+    
+    admins_col.update_one(
+        {"_id": ObjectId(id)},
+        {"$set": {"totpEnabled": False, "totpSecret": None}}
+    )
+    return {"success": True, "message": "2FA desativado com sucesso"}
 
 # ============ TABLE ROUTES ============
 @app.get("/api/tables")
