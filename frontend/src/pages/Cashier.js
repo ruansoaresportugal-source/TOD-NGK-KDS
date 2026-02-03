@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { 
   ChevronLeft, Users, DollarSign, Clock, Check, CreditCard, Banknote, 
   Smartphone, X, Receipt, Utensils, Wallet, QrCode, Split, AlertCircle,
-  Loader2, UserPlus, Minus, Plus, Wifi, WifiOff
+  Loader2, UserPlus, Minus, Plus, Wifi, WifiOff, Settings
 } from 'lucide-react';
 import { queryClient, apiRequest } from '../lib/queryClient';
 import { useToast } from '../hooks/use-toast';
+import useThemeSettings from '../hooks/useThemeSettings';
 
 const statusLabels = {
   pending: 'Aguardando',
@@ -26,6 +27,8 @@ const statusColors = {
 };
 
 function Cashier() {
+  const navigate = useNavigate();
+  const theme = useThemeSettings();
   const [selectedTable, setSelectedTable] = useState(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState(null);
