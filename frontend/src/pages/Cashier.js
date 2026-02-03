@@ -324,27 +324,34 @@ function Cashier() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900">
-        <div className="w-16 h-16 border-4 border-orange-500/20 border-t-orange-500 rounded-full animate-spin"></div>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: theme.backgroundColor }}>
+        <div className="w-16 h-16 border-4 rounded-full animate-spin" style={{ borderColor: `${theme.primaryColor}33`, borderTopColor: theme.primaryColor }}></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-900">
-      <div className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800">
+    <div className="min-h-screen" style={{ backgroundColor: theme.backgroundColor }}>
+      <div className="sticky top-0 z-30 backdrop-blur border-b" style={{ backgroundColor: `${theme.menuBackgroundColor}ee`, borderColor: `${theme.textColor}22` }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            <Link to="/" className="p-2 hover:bg-slate-800 rounded-full transition-colors text-white">
+            <Link to="/" className="p-2 rounded-full transition-colors hover:opacity-80" style={{ color: theme.textColor }}>
               <ChevronLeft className="w-6 h-6" />
             </Link>
             <div className="flex items-center gap-4">
-              <h1 className="text-xl font-bold text-white">Sistema de Caixa</h1>
-              <span className="px-2 py-1 bg-slate-800 rounded text-sm text-gray-400">
+              <h1 className="text-xl font-bold" style={{ color: theme.textColor, fontFamily: theme.fontFamily }}>Sistema de Caixa</h1>
+              <span className="px-2 py-1 rounded text-sm" style={{ backgroundColor: theme.cardBackgroundColor, color: `${theme.textColor}99` }}>
                 {occupiedTables.length} ocupadas
               </span>
             </div>
-            <div className="w-10"></div>
+            <button
+              onClick={() => navigate('/admin')}
+              className="p-2 rounded-full transition-colors hover:opacity-80"
+              style={{ color: theme.textColor, backgroundColor: `${theme.primaryColor}22` }}
+              data-testid="button-admin"
+            >
+              <Settings className="w-5 h-5" />
+            </button>
           </div>
         </div>
       </div>
@@ -354,9 +361,11 @@ function Cashier() {
           <button
             onClick={() => setActiveTab('map')}
             data-testid="tab-map"
-            className={`px-6 py-2 rounded-lg font-medium transition-all ${
-              activeTab === 'map' ? 'bg-orange-500 text-white' : 'bg-slate-800 text-gray-400'
-            }`}
+            className="px-6 py-2 rounded-lg font-medium transition-all"
+            style={{ 
+              backgroundColor: activeTab === 'map' ? theme.primaryColor : theme.cardBackgroundColor,
+              color: activeTab === 'map' ? '#ffffff' : `${theme.textColor}99`
+            }}
           >
             <Utensils className="w-4 h-4 inline mr-2" />
             Mapa de Mesas
@@ -364,9 +373,11 @@ function Cashier() {
           <button
             onClick={() => setActiveTab('orders')}
             data-testid="tab-orders"
-            className={`px-6 py-2 rounded-lg font-medium transition-all ${
-              activeTab === 'orders' ? 'bg-orange-500 text-white' : 'bg-slate-800 text-gray-400'
-            }`}
+            className="px-6 py-2 rounded-lg font-medium transition-all"
+            style={{ 
+              backgroundColor: activeTab === 'orders' ? theme.primaryColor : theme.cardBackgroundColor,
+              color: activeTab === 'orders' ? '#ffffff' : `${theme.textColor}99`
+            }}
           >
             <Receipt className="w-4 h-4 inline mr-2" />
             Pedidos Pendentes
@@ -376,8 +387,8 @@ function Cashier() {
         {activeTab === 'map' && (
           <div className="grid lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2">
-              <div className="bg-slate-800 rounded-2xl border border-slate-700 p-6">
-                <h3 className="text-lg font-bold text-white mb-4">Mapa do Restaurante</h3>
+              <div className="rounded-2xl border p-6" style={{ backgroundColor: theme.cardBackgroundColor, borderColor: `${theme.textColor}22` }}>
+                <h3 className="text-lg font-bold mb-4" style={{ color: theme.textColor }}>Mapa do Restaurante</h3>
                 <div className="relative bg-slate-900/50 rounded-xl p-8 min-h-[400px]">
                   <div className="absolute top-4 left-4 right-4 h-16 bg-amber-500/10 rounded-lg flex items-center justify-center text-amber-500 text-sm font-medium border-2 border-dashed border-amber-500/30">
                     <Utensils className="w-4 h-4 mr-2" />
