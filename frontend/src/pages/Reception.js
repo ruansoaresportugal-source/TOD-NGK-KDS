@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '../lib/queryClient';
 import { useToast } from '../hooks/use-toast';
 import { Button } from '../components/ui/button';
@@ -10,11 +11,14 @@ import { Textarea } from '../components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Badge } from '../components/ui/badge';
 import {
-  Users, Utensils, AlertCircle, PartyPopper, Check, ChefHat
+  Users, Utensils, AlertCircle, PartyPopper, Check, ChefHat, Settings
 } from 'lucide-react';
 import { useInactivityTimeout } from '../hooks/useInactivityTimeout';
+import useThemeSettings from '../hooks/useThemeSettings';
 
 export default function Reception() {
+  const navigate = useNavigate();
+  const theme = useThemeSettings();
   const { toast } = useToast();
   const [step, setStep] = useState('table');
   const [selectedTable, setSelectedTable] = useState(null);
@@ -66,30 +70,35 @@ export default function Reception() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="animate-pulse text-lg text-white">Carregando...</div>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: theme.backgroundColor }}>
+        <div className="animate-pulse text-lg" style={{ color: theme.textColor }}>Carregando...</div>
       </div>
     );
   }
 
   if (step === 'done') {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
-        <Card className="w-full max-w-md text-center bg-slate-800 border-slate-700">
+      <div className="min-h-screen flex items-center justify-center p-4" style={{ backgroundColor: theme.backgroundColor }}>
+        <Card className="w-full max-w-md text-center" style={{ backgroundColor: theme.cardBackgroundColor, borderColor: `${theme.textColor}22` }}>
           <CardContent className="pt-8 pb-6 space-y-6">
             <div className="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto">
               <Check className="h-10 w-10 text-green-500" />
             </div>
             <div>
               <h1 className="text-2xl font-bold text-green-500">Check-in Completo!</h1>
-              <p className="text-gray-400 mt-2">
-                Dirija-se à <strong className="text-white">Mesa {selectedTable}</strong>
+              <p className="mt-2" style={{ color: `${theme.textColor}99` }}>
+                Dirija-se à <strong style={{ color: theme.textColor }}>Mesa {selectedTable}</strong>
               </p>
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="text-sm mt-1" style={{ color: `${theme.textColor}66` }}>
                 Use o tablet da mesa para fazer seus pedidos
               </p>
             </div>
-            <Button onClick={resetForm} className="w-full bg-orange-500 hover:bg-orange-600" data-testid="button-new-checkin">
+            <Button 
+              onClick={resetForm} 
+              className="w-full text-white"
+              style={{ backgroundColor: theme.primaryColor }}
+              data-testid="button-new-checkin"
+            >
               Próximo Cliente
             </Button>
           </CardContent>
@@ -99,26 +108,38 @@ export default function Reception() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-900 p-4">
+    <div className="min-h-screen p-4" style={{ backgroundColor: theme.backgroundColor }}>
       <div className="max-w-2xl mx-auto">
-        <header className="text-center mb-8 pt-4">
-          <h1 className="text-3xl font-bold text-orange-500 flex items-center justify-center gap-2">
+        {/* Admin Button */}
+        <div className="flex justify-end mb-4">
+          <button
+            onClick={() => navigate('/admin')}
+            className="p-2 rounded-full transition-colors hover:opacity-80"
+            style={{ color: theme.textColor, backgroundColor: `${theme.primaryColor}22` }}
+            data-testid="button-admin"
+          >
+            <Settings className="w-5 h-5" />
+          </button>
+        </div>
+
+        <header className="text-center mb-8">
+          <h1 className="text-3xl font-bold flex items-center justify-center gap-2" style={{ color: theme.primaryColor, fontFamily: theme.fontFamily }}>
             <ChefHat className="h-8 w-8" />
             Bem-vindo!
           </h1>
-          <p className="text-gray-400 mt-2">
+          <p className="mt-2" style={{ color: `${theme.textColor}99` }}>
             Faça seu check-in para uma experiência personalizada
           </p>
         </header>
 
         {step === 'table' && (
-          <Card className="bg-slate-800 border-slate-700">
+          <Card style={{ backgroundColor: theme.cardBackgroundColor, borderColor: `${theme.textColor}22` }}>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-white">
+              <CardTitle className="flex items-center gap-2" style={{ color: theme.textColor }}>
                 <Users className="h-5 w-5" />
                 Selecione sua Mesa
               </CardTitle>
-              <CardDescription className="text-gray-400">
+              <CardDescription style={{ color: `${theme.textColor}99` }}>
                 Escolha a mesa onde você será acomodado
               </CardDescription>
             </CardHeader>
@@ -128,11 +149,12 @@ export default function Reception() {
                   <Button
                     key={table.tableNumber}
                     variant={selectedTable === table.tableNumber ? 'default' : 'outline'}
-                    className={`h-20 flex flex-col gap-1 ${
-                      selectedTable === table.tableNumber
-                        ? 'bg-orange-500 hover:bg-orange-600 text-white'
-                        : 'border-slate-600 text-gray-300 hover:bg-slate-700'
-                    }`}
+                    className="h-20 flex flex-col gap-1"
+                    style={{
+                      backgroundColor: selectedTable === table.tableNumber ? theme.primaryColor : 'transparent',
+                      borderColor: selectedTable === table.tableNumber ? theme.primaryColor : `${theme.textColor}33`,
+                      color: selectedTable === table.tableNumber ? '#ffffff' : theme.textColor
+                    }}
                     onClick={() => setSelectedTable(table.tableNumber)}
                     data-testid={`button-table-${table.tableNumber}`}
                   >
@@ -143,7 +165,8 @@ export default function Reception() {
               </div>
               {selectedTable && (
                 <Button
-                  className="w-full mt-6 bg-orange-500 hover:bg-orange-600"
+                  className="w-full mt-6 text-white"
+                  style={{ backgroundColor: theme.primaryColor }}
                   onClick={() => setStep('info')}
                   data-testid="button-continue"
                 >
@@ -155,39 +178,50 @@ export default function Reception() {
         )}
 
         {step === 'info' && (
-          <Card className="bg-slate-800 border-slate-700">
+          <Card style={{ backgroundColor: theme.cardBackgroundColor, borderColor: `${theme.textColor}22` }}>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-white">
+              <CardTitle className="flex items-center gap-2" style={{ color: theme.textColor }}>
                 <Utensils className="h-5 w-5" />
                 Suas Preferências
               </CardTitle>
-              <CardDescription className="text-gray-400">
+              <CardDescription style={{ color: `${theme.textColor}99` }}>
                 Essas informações ajudam nossa IA a fazer recomendações personalizadas
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="flex items-center justify-between p-4 bg-orange-500/10 rounded-lg border border-orange-500/30">
+              <div 
+                className="flex items-center justify-between p-4 rounded-lg border"
+                style={{ backgroundColor: `${theme.primaryColor}11`, borderColor: `${theme.primaryColor}33` }}
+              >
                 <div>
-                  <p className="font-medium text-gray-300">Mesa Selecionada</p>
-                  <p className="text-2xl font-bold text-orange-500">Mesa {selectedTable}</p>
+                  <p className="font-medium" style={{ color: `${theme.textColor}99` }}>Mesa Selecionada</p>
+                  <p className="text-2xl font-bold" style={{ color: theme.primaryColor }}>Mesa {selectedTable}</p>
                 </div>
-                <Button variant="ghost" onClick={() => setStep('table')} data-testid="button-change-table" className="text-gray-400 hover:text-white">
+                <Button 
+                  variant="ghost" 
+                  onClick={() => setStep('table')} 
+                  data-testid="button-change-table" 
+                  style={{ color: `${theme.textColor}99` }}
+                >
                   Alterar
                 </Button>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-gray-300">Quantas pessoas?</Label>
+                <Label style={{ color: `${theme.textColor}99` }}>Quantas pessoas?</Label>
                 <Select
                   value={String(form.partySize)}
                   onValueChange={(v) => setForm({ ...form, partySize: Number(v) })}
                 >
-                  <SelectTrigger data-testid="select-party-size" className="bg-slate-900 border-slate-600 text-white">
+                  <SelectTrigger 
+                    data-testid="select-party-size" 
+                    style={{ backgroundColor: theme.menuBackgroundColor, borderColor: `${theme.textColor}33`, color: theme.textColor }}
+                  >
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-slate-800 border-slate-700">
+                  <SelectContent style={{ backgroundColor: theme.cardBackgroundColor, borderColor: `${theme.textColor}22` }}>
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-                      <SelectItem key={n} value={String(n)} className="text-white hover:bg-slate-700">
+                      <SelectItem key={n} value={String(n)} style={{ color: theme.textColor }}>
                         {n} {n === 1 ? 'pessoa' : 'pessoas'}
                       </SelectItem>
                     ))}
@@ -196,8 +230,8 @@ export default function Reception() {
               </div>
 
               <div className="space-y-2">
-                <Label className="flex items-center gap-2 text-gray-300">
-                  <AlertCircle className="h-4 w-4 text-orange-500" />
+                <Label className="flex items-center gap-2" style={{ color: `${theme.textColor}99` }}>
+                  <AlertCircle className="h-4 w-4" style={{ color: theme.primaryColor }} />
                   Alergias ou Restrições Alimentares
                 </Label>
                 <Textarea
@@ -205,14 +239,15 @@ export default function Reception() {
                   onChange={(e) => setForm({ ...form, allergies: e.target.value })}
                   placeholder="Ex: alergia a amendoim, intolerância à lactose, vegetariano..."
                   data-testid="input-allergies"
-                  className="bg-slate-900 border-slate-600 text-white placeholder-gray-500"
+                  style={{ backgroundColor: theme.menuBackgroundColor, borderColor: `${theme.textColor}33`, color: theme.textColor }}
                 />
                 <div className="flex flex-wrap gap-2">
                   {['Glúten', 'Lactose', 'Amendoim', 'Frutos do mar', 'Vegetariano', 'Vegano'].map((tag) => (
                     <Badge
                       key={tag}
                       variant="outline"
-                      className="cursor-pointer hover:bg-orange-500/20 border-slate-600 text-gray-400 hover:text-orange-500"
+                      className="cursor-pointer"
+                      style={{ borderColor: `${theme.textColor}33`, color: `${theme.textColor}99` }}
                       onClick={() => {
                         const current = form.allergies;
                         const newValue = current ? `${current}, ${tag.toLowerCase()}` : tag.toLowerCase();
@@ -227,18 +262,18 @@ export default function Reception() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-gray-300">Preferências ou Observações</Label>
+                <Label style={{ color: `${theme.textColor}99` }}>Preferências ou Observações</Label>
                 <Textarea
                   value={form.preferences}
                   onChange={(e) => setForm({ ...form, preferences: e.target.value })}
                   placeholder="Ex: preferência por pratos leves, gosta de comida apimentada..."
                   data-testid="input-preferences"
-                  className="bg-slate-900 border-slate-600 text-white placeholder-gray-500"
+                  style={{ backgroundColor: theme.menuBackgroundColor, borderColor: `${theme.textColor}33`, color: theme.textColor }}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label className="flex items-center gap-2 text-gray-300">
+                <Label className="flex items-center gap-2" style={{ color: `${theme.textColor}99` }}>
                   <PartyPopper className="h-4 w-4 text-pink-500" />
                   Ocasião Especial?
                 </Label>
@@ -246,16 +281,19 @@ export default function Reception() {
                   value={form.specialOccasion}
                   onValueChange={(v) => setForm({ ...form, specialOccasion: v })}
                 >
-                  <SelectTrigger data-testid="select-occasion" className="bg-slate-900 border-slate-600 text-white">
+                  <SelectTrigger 
+                    data-testid="select-occasion" 
+                    style={{ backgroundColor: theme.menuBackgroundColor, borderColor: `${theme.textColor}33`, color: theme.textColor }}
+                  >
                     <SelectValue placeholder="Selecione (opcional)" />
                   </SelectTrigger>
-                  <SelectContent className="bg-slate-800 border-slate-700">
-                    <SelectItem value="none" className="text-white hover:bg-slate-700">Nenhuma</SelectItem>
-                    <SelectItem value="birthday" className="text-white hover:bg-slate-700">Aniversário</SelectItem>
-                    <SelectItem value="anniversary" className="text-white hover:bg-slate-700">Aniversário de Casamento</SelectItem>
-                    <SelectItem value="date" className="text-white hover:bg-slate-700">Encontro Romântico</SelectItem>
-                    <SelectItem value="business" className="text-white hover:bg-slate-700">Reunião de Negócios</SelectItem>
-                    <SelectItem value="celebration" className="text-white hover:bg-slate-700">Comemoração</SelectItem>
+                  <SelectContent style={{ backgroundColor: theme.cardBackgroundColor, borderColor: `${theme.textColor}22` }}>
+                    <SelectItem value="none" style={{ color: theme.textColor }}>Nenhuma</SelectItem>
+                    <SelectItem value="birthday" style={{ color: theme.textColor }}>Aniversário</SelectItem>
+                    <SelectItem value="anniversary" style={{ color: theme.textColor }}>Aniversário de Casamento</SelectItem>
+                    <SelectItem value="date" style={{ color: theme.textColor }}>Encontro Romântico</SelectItem>
+                    <SelectItem value="business" style={{ color: theme.textColor }}>Reunião de Negócios</SelectItem>
+                    <SelectItem value="celebration" style={{ color: theme.textColor }}>Comemoração</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -263,14 +301,16 @@ export default function Reception() {
               <div className="flex gap-3 pt-4">
                 <Button
                   variant="outline"
-                  className="flex-1 border-slate-600 text-gray-300 hover:bg-slate-700"
+                  className="flex-1"
+                  style={{ borderColor: `${theme.textColor}33`, color: `${theme.textColor}99` }}
                   onClick={() => setStep('table')}
                   data-testid="button-back"
                 >
                   Voltar
                 </Button>
                 <Button
-                  className="flex-1 bg-orange-500 hover:bg-orange-600"
+                  className="flex-1 text-white"
+                  style={{ backgroundColor: theme.primaryColor }}
                   onClick={handleSubmit}
                   disabled={createIntakeMutation.isPending}
                   data-testid="button-submit"
